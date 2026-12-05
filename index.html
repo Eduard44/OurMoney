@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our Money</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23b8f5d0%22/%3E%3Ctext x=%2232%22 y=%2246%22 font-size=%2238%22 font-family=%22Arial%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22%230b0b0b%22%3E%E2%82%B1%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm household ledger for two freelancers: plain words, numbers first.
+   IDEA: the envelope on the fridge: one big "left this month" figure you check before spending.
+   PICTURE: half-screen mint field with the remaining joint budget, beside category bars filling up.
+   COLOUR and TYPE: black and white with one mint field; night black with mint ink. Space Grotesk 700 + Inter.
+   LAYOUT: month switcher and tabs on top; each tab opens on its tool; stacks to one column under 760px. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f1f1f1);--mut:light-dark(#5b5b5b,#a3a3a3);--line:light-dark(#e3e3e3,#262626);--field:light-dark(#b8f5d0,#000);--fink:light-dark(#0b0b0b,#b8f5d0);--spend:light-dark(#22975a,#b8f5d0);--warn:light-dark(#c4361b,#ff8f73);--soft:light-dark(#f4f4f4,#161616)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.fig text{font-family:"Space Grotesk",Inter,sans-serif}
+h1{font-size:clamp(26px,4vw,34px);line-height:1.05;margin:0}
+h2{font-size:20px;line-height:1.2;margin:0 0 14px;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:18px 10px}
+.brand{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--mut)}
+.chip.ok{background:var(--field);color:var(--fink)}.chip.warn{color:var(--warn)}
+.mon{display:flex;align-items:center;gap:6px}.mon strong{min-width:150px;text-align:center;font-size:17px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.link{border:0;background:none;padding:0 8px;color:var(--mut);text-decoration:underline}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--spend);outline-offset:2px}
+textarea{font:inherit;font-size:14px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
+input,select{min-height:44px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.tabs{display:flex;gap:4px;padding:0 max(5vw,16px);border-bottom:1px solid var(--line)}
+.tabs a{padding:12px 14px;color:var(--mut);text-decoration:none;border-bottom:3px solid transparent;font-weight:500;white-space:nowrap}
+.tabs a[aria-current]{color:var(--ink);border-color:var(--ink)}
+.view[hidden]{display:none}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.field{background:var(--field);color:var(--fink);padding:clamp(28px,5vw,64px) max(5vw,16px);display:flex;flex-direction:column;justify-content:center;gap:6px}
+.big{font-size:clamp(44px,8vw,88px);font-weight:700;line-height:1;margin:6px 0;letter-spacing:-.02em;white-space:nowrap}
+.k{margin:0;font-weight:600}
+.meter{height:12px;border-radius:99px;background:color-mix(in srgb,var(--fink) 14%,transparent);overflow:hidden;margin-top:14px}
+.meter i{display:block;height:100%;background:var(--fink);border-radius:inherit}
+.cats{padding:clamp(28px,5vw,64px) max(5vw,16px)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-bottom:12px;font-size:15px}
+.bar .t{grid-column:1/-1;height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--spend);border-radius:inherit}
+.bar.over .t i{background:var(--warn)}.bar.over .v{color:var(--warn)}
+.v,.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0;margin:0;border-top:1px solid var(--line)}
+.stats div{padding:16px 16px 16px 0;border-bottom:1px solid var(--line)}
+.stats dt{font-size:14px;color:var(--mut)}.stats dd{margin:2px 0 0;font:700 24px/1.2 "Space Grotesk",sans-serif;white-space:nowrap}
+.stats small{display:block;font:13px Inter,sans-serif;color:var(--mut)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:-6px 0 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:32px;align-items:start}
+.form{display:grid;gap:12px;padding:20px;border-radius:16px;background:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>input,.row>select{width:auto;flex:1 1 160px}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th{font-size:13px;color:var(--mut);font-weight:500;text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:10px 8px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th.num{text-align:right}
+.tag{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.tag.j{background:var(--field);color:var(--fink)}.tag.p{color:var(--warn);background:none;border:1px solid currentColor}
+.empty{color:var(--mut);padding:24px 0}
+.goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.goal{padding:20px;border-radius:16px;border:1px solid var(--line);display:grid;gap:8px}
+.goal h3{margin:0;font:700 20px/1.2 "Space Grotesk",sans-serif}
+.goal .big{font-size:32px;margin:0}
+.note{font-size:14px;color:var(--mut);max-width:70ch}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 10px 10px 18px;border-radius:12px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px);z-index:9}
+.toast button{background:none;color:inherit;border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+.cc{padding:20px;border-radius:16px;border:1px solid var(--line);display:grid;gap:12px}
+.cc h3{margin:0;font:700 20px/1.2 "Space Grotesk",sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cc .big{font-size:clamp(30px,5vw,40px);margin:0}
+.prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border-radius:12px;background:var(--soft)}
+.prow>span{flex:1 1 200px}.prow input{width:140px;flex:none}.prow select{width:auto;flex:0 1 180px}
+.due-soon{color:var(--warn);font-weight:600}
+.mini{font-size:14px;margin:0;padding:0;list-style:none;display:grid;gap:6px}.mini li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gate{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:20;padding:clamp(24px,5vw,64px) max(5vw,16px)}.gate[hidden]{display:none}.gbox{max-width:640px;margin:0 auto;display:grid;gap:16px}.gbox ol{margin:0;padding-left:1.3em;display:grid;gap:8px}code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;margin:20px 0}
+@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}.mon strong{min-width:120px}}
+@media(prefers-reduced-motion:no-preference){.meter i,.bar .t i{transition:width .5s ease}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top band">
+  <div class="brand"><h1>Our Money</h1><span id="sync" class="chip">Connecting…</span></div>
+  <div class="mon"><button id="prev" aria-label="Previous month">‹</button><strong id="mlabel"></strong><button id="next" aria-label="Next month">›</button></div>
+</header>
+<nav class="tabs scroll" id="tabs">
+  <a href="#overview">Overview</a><a href="#expenses">Expenses</a><a href="#cards">Credit cards</a><a href="#income">Income</a><a href="#pot">Joint pot</a><a href="#goals">Savings goals</a><a href="#setup">Setup</a>
+</nav>
+<main>
+<section id="v-overview" class="view">
+  <div class="hero">
+    <div class="field"><p class="k">Left in the joint budget</p><p class="big" id="left">₱0</p><p id="leftsub" class="k" style="font-weight:400"></p><div class="meter"><i id="leftbar" style="width:0"></i></div></div>
+    <div class="cats"><h2>Joint spending by category</h2><div id="catbars"></div></div>
+  </div>
+  <div class="band wrap"><dl class="stats" id="stats"></dl></div>
+  <div class="band wrap" style="padding-top:0">
+    <h2>Six months: money in vs money out</h2>
+    <p class="legend"><span><i style="background:var(--ink)"></i>Income received (both)</span><span><i style="background:var(--spend)"></i>All spending (joint + personal)</span></p>
+    <div class="fig"><svg id="chart" role="img" aria-label="Income and spending for the last six months"></svg></div>
+  </div>
+</section>
+
+<section id="v-expenses" class="view band wrap" hidden>
+  <div class="two">
+    <form id="fx" class="form">
+      <h2 id="fxh">Add an expense</h2>
+      <label>Amount (₱)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+      <label>Category<select name="cat" class="catsel"></select></label>
+      <label>Whose expense<select name="who" class="whosel"></select></label>
+      <label>Paid with<select name="card" class="cardsel"></select></label>
+      <label>Date<input name="date" type="date" required></label>
+      <label>Note<input name="note" maxlength="120" placeholder="e.g. weekly groceries"></label>
+      <div class="row"><button class="primary">Add expense</button><button type="button" class="cancel" hidden>Cancel</button></div>
+      <p class="note" style="margin:0">Card purchases count in this month’s budget. The joint pot only goes down when you pay the card bill. Bought on installment? Add it under <a href="#cards">Credit cards</a>.</p>
+    </form>
+    <div>
+      <div class="row"><input id="xq" type="search" placeholder="Search notes and categories" aria-label="Search expenses"><select id="xf" aria-label="Filter by who paid"></select><button id="xcsv" type="button">Copy as CSV</button></div>
+      <table class="stack"><thead><tr><th>Date</th><th>Note</th><th>Category</th><th>Whose</th><th>Paid with</th><th class="num">Amount</th><th></th></tr></thead><tbody id="xt"></tbody></table>
+      <p id="xtot" class="note"></p>
+    </div>
+  </div>
+</section>
+
+<section id="v-cards" class="view band wrap" hidden>
+  <div class="two">
+    <div style="display:grid;gap:20px">
+      <form id="fc" class="form">
+        <h2>Add a credit card</h2>
+        <label>Card name<input name="name" maxlength="40" required placeholder="e.g. BPI Gold"></label>
+        <label>Whose card<select name="who" class="whosel"></select></label>
+        <div class="row"><label style="flex:1 1 100px">Cut-off day<input name="cut" type="number" min="1" max="31" required placeholder="15"></label><label style="flex:1 1 100px">Due day<input name="due" type="number" min="1" max="31" required placeholder="5"></label></div>
+        <label>Credit limit (₱, optional)<input name="limit" type="number" min="0" step="1"></label>
+        <div class="row"><button class="primary">Add card</button></div>
+      </form>
+      <form id="fn" class="form">
+        <h2>Add an installment</h2>
+        <label>Item<input name="name" maxlength="60" required placeholder="e.g. Laptop"></label>
+        <label>Total amount (₱)<input name="total" type="number" inputmode="decimal" step="0.01" min="1" required></label>
+        <label>Number of months<input name="months" type="number" min="2" max="60" required value="12"></label>
+        <label>Card<select name="card" class="cardonly" required></select></label>
+        <label>Whose expense<select name="who" class="whosel"></select></label>
+        <label>Category<select name="cat" class="catsel"></select></label>
+        <label>First billed on the statement for<input name="start" type="month" required></label>
+        <p class="note" style="margin:0" id="nmonthly">0% installment: monthly = total ÷ months. If there’s interest, enter the total you’ll actually pay.</p>
+        <div class="row"><button class="primary">Add installment</button></div>
+      </form>
+    </div>
+    <div style="display:grid;gap:16px;align-content:start" id="cl"></div>
+  </div>
+</section>
+
+<section id="v-income" class="view band wrap" hidden>
+  <div class="two">
+    <form id="fi" class="form">
+      <h2 id="fih">Log income</h2>
+      <div class="row"><label style="flex:2 1 140px">Amount the client paid<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label><label style="flex:1 1 90px">Currency<select name="cur"><option>USD</option><option>EUR</option><option>PHP</option><option>GBP</option><option>AUD</option><option>CAD</option><option>SGD</option></select></label></div>
+      <label>Who earned it<select name="who" class="psel"></select></label>
+      <label>Client or project<input name="client" list="clients" maxlength="80" placeholder="e.g. Acme logo refresh"></label><datalist id="clients"></datalist>
+      <div class="row"><label style="flex:2 1 140px">Platform<select name="plat"><option>Upwork</option><option>Fiverr</option><option>Direct client</option><option>Other</option></select></label><label style="flex:1 1 90px">Platform fee %<input name="fee" type="number" min="0" max="100" step="0.1"></label></div>
+      <label>Paid out through<select name="via"><option>Wise</option><option>PayPal</option><option>Payoneer</option><option>Bank transfer</option><option>GCash / Maya</option><option>Platform balance</option></select></label>
+      <label>Date<input name="date" type="date" required></label>
+      <label>Status<select name="status"><option value="paid">Received and converted to pesos</option><option value="held">Received, still in Wise / PayPal / platform</option><option value="pending">Invoiced, waiting for payment</option></select></label>
+      <label id="phpl">Pesos that actually landed (₱)<input name="php" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <p class="note" id="iest" style="margin:0"></p>
+      <div class="row"><button class="primary">Save income</button><button type="button" class="cancel" hidden>Cancel</button></div>
+    </form>
+    <div>
+      <div class="split" id="isplit" style="margin-top:0"></div>
+      <h2>In pesos this month</h2>
+      <table class="stack"><thead><tr><th>Date</th><th>Client</th><th>Platform</th><th>Who</th><th class="num">Client paid</th><th class="num">Pesos received</th><th class="num">Tax set-aside</th><th></th></tr></thead><tbody id="it"></tbody></table>
+      <h2 style="margin-top:32px">Waiting to withdraw</h2>
+      <p class="note" style="margin-top:-8px">Paid to you, but still in dollars or euros. When you convert, enter the pesos that landed so you see your real rate.</p>
+      <table class="stack"><thead><tr><th>Paid on</th><th>Client</th><th>Sitting in</th><th>Who</th><th class="num">Balance</th><th class="num">Pesos that landed</th></tr></thead><tbody id="ih"></tbody></table>
+      <h2 style="margin-top:32px">Unpaid invoices</h2>
+      <table class="stack"><thead><tr><th>Invoiced</th><th>Client</th><th>Platform</th><th>Who</th><th class="num">Amount</th><th></th></tr></thead><tbody id="ip"></tbody></table>
+      <h2 style="margin-top:32px" id="yh">This year</h2>
+      <div class="split" id="iyear"></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-pot" class="view band wrap" hidden>
+  <div class="two">
+    <form id="fp" class="form">
+      <h2>Add to the joint pot</h2>
+      <label>Who's paying in<select name="who" class="psel"></select></label>
+      <label>Amount (₱)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+      <label>Date<input name="date" type="date" required></label>
+      <div class="row"><button class="primary">Add contribution</button></div>
+      <p class="note" style="margin:0">Joint expenses are paid from the pot, so they lower its balance automatically.</p>
+    </form>
+    <div>
+      <dl class="stats" id="pstats"></dl>
+      <div class="split" id="pmeters"></div>
+      <h2>Contributions this month</h2>
+      <table class="stack"><thead><tr><th>Date</th><th>Who</th><th class="num">Amount</th><th></th></tr></thead><tbody id="pt"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="v-goals" class="view band wrap" hidden>
+  <div class="two">
+    <form id="fg" class="form">
+      <h2>New savings goal</h2>
+      <label>Goal<input name="name" maxlength="60" required placeholder="e.g. Emergency fund"></label>
+      <label>Target (₱)<input name="target" type="number" inputmode="decimal" step="0.01" min="1" required></label>
+      <label>Already saved (₱)<input name="saved" type="number" inputmode="decimal" step="0.01" min="0" value="0"></label>
+      <label>Whose goal<select name="who" class="whosel"></select></label>
+      <label>Reach it by (optional)<input name="due" type="date"></label>
+      <div class="row"><button class="primary">Create goal</button></div>
+    </form>
+    <div class="goals" id="gl"></div>
+  </div>
+</section>
+
+<section id="v-setup" class="view band wrap" hidden>
+  <form id="fs" style="display:grid;gap:24px;max-width:720px">
+    <div><h2>The two of you</h2><div class="row"><label style="flex:1 1 200px">First partner<input name="a" maxlength="30" required></label><label style="flex:1 1 200px">Second partner<input name="b" maxlength="30" required></label></div></div>
+    <div><h2>Freelance tax set-aside</h2><label style="max-width:240px">Percent of each payment to put aside<input name="tax" type="number" step="0.5" min="0" max="60"></label>
+      <p class="note">8% is a cautious default if you file under the BIR 8% income-tax option. Set your own rate if you use graduated rates. The set-aside is worked out on the client’s full payment in pesos, before platform fees, because the 8% option taxes gross receipts.</p></div>
+    <div><h2>Exchange rates for estimates</h2><div class="row" id="srates"></div>
+      <p class="note">Pesos per 1 unit of each currency. These are only used for estimates (unpaid invoices and money still in Wise or PayPal) until you enter the pesos that actually landed. Update them now and then.</p></div>
+    <div><h2>Platform fees</h2><div class="row" id="sfees"></div>
+      <p class="note">Filled in automatically when you log income, and you can change it per payment. Fiverr keeps 20% of each order. Upwork’s fee can differ by contract, so check yours.</p></div>
+    <div><h2>Joint pot</h2><label style="max-width:240px">Monthly contribution each (₱)<input name="pot" type="number" step="1" min="0"></label></div>
+    <div><h2>Monthly joint budget by category</h2>
+      <table><thead><tr><th>Category</th><th class="num">Budget (₱)</th><th></th></tr></thead><tbody id="sc"></tbody></table>
+      <div class="row" style="margin-top:12px"><button type="button" id="addcat">Add category</button></div></div>
+    <div class="row"><button class="primary">Save setup</button><span id="ssaved" class="note"></span></div>
+  </form>
+  <div style="margin-top:48px;max-width:720px;display:grid;gap:12px"><h2 style="margin:0">Sync and backup</h2><p class="note" id="ghinfo" style="margin:0"></p><div class="row" id="ghbtns"></div><div class="row"><button type="button" id="bcopy">Copy all data (JSON)</button></div><div id="bimpwrap" style="display:grid;gap:8px"><label>Import data: paste JSON copied from the Claude version or from a backup<textarea id="bin" rows="4" spellcheck="false"></textarea></label><div class="row"><button type="button" id="bimp">Import and replace everything</button></div></div></div>
+</section>
+</main>
+<div id="connect" class="gate" hidden><div class="gbox">
+  <h1>Connect Our Money to GitHub</h1>
+  <p style="margin:0">Your entries are saved in a private GitHub repository, so both of you see the same numbers. Do this once on each phone or laptop.</p>
+  <ol>
+    <li>One of you creates a <strong>private</strong> repository for the data, for example <code>our-money-data</code>. Keep it empty.</li>
+    <li>The same person creates a token at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>. Under Repository access, choose <em>Only select repositories</em> and pick the data repository. Under Permissions, set <em>Contents</em> to <em>Read and write</em>. Choose an expiry and note the date.</li>
+    <li>Paste the repository name and the token below, on each of your devices. Share the token with your partner privately, never anywhere public.</li>
+  </ol>
+  <form id="fconn" class="form">
+    <p id="cmsg" class="due-soon" style="margin:0" hidden></p>
+    <label>Data repository<input name="repo" placeholder="yourname/our-money-data" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Token<input name="token" type="password" required autocomplete="off" placeholder="github_pat_…"></label>
+    <div class="row"><button class="primary">Connect</button><button type="button" id="clocal" class="link">Use without sync on this device</button></div>
+  </form>
+  <p class="note" style="margin:0">The token is kept in this browser only. It is never part of the website’s code.</p>
+</div></div>
+<div id="toast" class="toast" hidden><span id="tmsg"></span><button id="tundo" type="button" hidden>Undo</button><button id="tx" type="button" aria-label="Dismiss">×</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+const peso=n=>(n<0?'−':'')+'₱'+Math.abs(Math.round(num(n))).toLocaleString('en-PH');
+const pad=n=>String(n).padStart(2,'0');
+const d0=new Date(),today=`${d0.getFullYear()}-${pad(d0.getMonth()+1)}-${pad(d0.getDate())}`;
+let month=today.slice(0,7);
+const mName=(m,short)=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-PH',short?{month:'short'}:{month:'long',year:'numeric'})};
+const shiftM=(m,k)=>{const[y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1+k,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
+const sum=(a,f=x=>x.amount)=>a.reduce((s,x)=>s+num(f(x)),0);
+const DEF={a:'Partner A',b:'Partner B',tax:8,pot:15000,cats:[{n:'Rent & utilities',b:25000},{n:'Groceries',b:12000},{n:'Dining out',b:5000},{n:'Transport',b:4000},{n:'Internet & phone',b:3000},{n:'Health',b:3000},{n:'Fun & subscriptions',b:3000},{n:'Other',b:3000}]};
+const RATES={USD:58,EUR:66,GBP:76,AUD:37,CAD:41,SGD:44},FEES={Upwork:10,Fiverr:20,'Direct client':0,Other:0};
+const mergeCfg=d=>({...DEF,...d,cats:Array.isArray(d.cats)?d.cats:DEF.cats,rates:{...RATES,...(d.rates||{})},fees:{...FEES,...(d.fees||{})}});
+const S={tx:[],goals:[],cards:[],inst:[],cfg:mergeCfg({})};
+let db=null,readOnly=false,edit=null;
+const who=w=>w==='joint'?'Joint':w==='b'?S.cfg.b:S.cfg.a;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* storage: data.json in a private GitHub repo; this browser keeps a cache and unsent changes */
+const LS='our-money-v1',GK='our-money-github',CK='our-money-cache';
+let gh=null,sha=null,etag=null,ops=[],saving=false,timer=null,localOnly=false,poll=null;
+function setSync(t,c){const s=$('#sync');s.textContent=t;s.className='chip '+(c||'')}
+const KEYS=['tx','goals','cards','inst'];
+const blank=()=>({tx:[],goals:[],cards:[],inst:[],cfg:{}});
+const plain=()=>({tx:S.tx,goals:S.goals,cards:S.cards,inst:S.inst,cfg:S.cfg});
+function adopt(d){for(const k of KEYS)S[k]=Array.isArray(d[k])?d[k]:[];S.cfg=mergeCfg(d.cfg||{})}
+function applyOp(d,o){if(o.t==='all'){for(const k of KEYS)d[k]=Array.isArray(o.v[k])?o.v[k].slice():[];d.cfg=o.v.cfg||{};return}
+  if(o.t==='cfg'){d.cfg=o.v;return}
+  const a=Array.isArray(d[o.col])?d[o.col]:(d[o.col]=[]),i=a.findIndex(x=>x.id===o.id);
+  if(o.t==='del'){if(i>=0)a.splice(i,1)}else if(i<0)a.push(o.v);else a[i]=o.v}
+function saveCache(){try{localOnly?localStorage.setItem(LS,JSON.stringify(plain())):localStorage.setItem(CK,JSON.stringify({repo:gh&&gh.repo,data:plain(),ops,sha}))}catch(e){}}
+function change(o){applyOp(S,o);if(o.t==='all')S.cfg=mergeCfg(S.cfg||{});
+  if(!localOnly&&gh){ops.push(o);clearTimeout(timer);timer=setTimeout(flush,1200);setSync('Saving…')}
+  saveCache();fillSetup();render();return true}
+async function put(col,obj){return change({t:'put',col,id:obj.id,v:obj})}
+async function del(col,id){return change({t:'del',col,id})}
+async function putCfg(c){return change({t:'cfg',v:c})}
+const b64e=str=>{const u=new TextEncoder().encode(str);let r='';for(let i=0;i<u.length;i+=32768)r+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(r)};
+const b64d=str=>new TextDecoder().decode(Uint8Array.from(atob(str.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const api=(path,opt={})=>fetch('https://api.github.com/repos/'+gh.repo+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+gh.token,'X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}});
+const err=(kind,status)=>Object.assign(new Error(kind),{kind,status});
+function check(r){if(r.status===401)throw err('auth');if(r.status===403||r.status===429)throw err(r.headers.get('x-ratelimit-remaining')==='0'||r.status===429?'rate':'auth');if(!r.ok)throw err('http',r.status)}
+async function pull(useTag){const r=await api('/contents/data.json',useTag&&etag?{headers:{'If-None-Match':etag}}:{});
+  if(r.status===304)return null;if(r.status===404)return{d:blank(),sha:null};check(r);
+  const j=await r.json();etag=r.headers.get('ETag');if(!j.content&&j.size>0)throw err('big');
+  let d;try{d=JSON.parse(b64d(j.content||''))}catch(e){if(j.size>0)throw err('corrupt');d=blank()}
+  return{d:d&&typeof d==='object'?d:blank(),sha:j.sha}}
+function onErr(e){
+  if(e.kind==='auth'){setSync('GitHub token rejected','warn');showConnect('GitHub no longer accepts the saved token. It may have expired or been revoked. Create a new one and connect again. Your unsent changes are kept.')}
+  else if(e.kind==='rate')setSync('GitHub is busy, retrying soon','warn');
+  else if(e.kind==='big')setSync('Data file too large','warn');
+  else if(e.kind==='corrupt')setSync('data.json can’t be read','warn');
+  else setSync(navigator.onLine===false?'Offline, changes saved here':'Can’t reach GitHub, retrying','warn')}
+async function refresh(){if(!gh||saving||ops.length)return;
+  try{const p=await pull(true);if(p){sha=p.sha;adopt(p.d);saveCache();fillSetup();render()}setSync('Synced with GitHub','ok')}catch(e){onErr(e)}}
+async function flush(){if(saving||!ops.length||!gh)return;saving=true;clearTimeout(timer);timer=null;let retry=1200;
+  try{for(let k=0;k<4;k++){
+      const p=await pull(false),d=p.d,batch=ops.slice();batch.forEach(o=>applyOp(d,o));
+      const r=await api('/contents/data.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Update budget',content:b64e(JSON.stringify(d,null,1)),...(p.sha?{sha:p.sha}:{})})});
+      if(r.status===409||r.status===422){await new Promise(z=>setTimeout(z,600+Math.random()*900));continue}
+      check(r);const j=await r.json();sha=j.content.sha;etag=null;ops.splice(0,batch.length);
+      const view=JSON.parse(JSON.stringify(d));ops.forEach(o=>applyOp(view,o));adopt(view);saveCache();fillSetup();render();
+      setSync(ops.length?'Saving…':'Synced with GitHub','ok');break}
+  }catch(e){onErr(e);retry=e.kind==='auth'?0:30000}
+  finally{saving=false;if(ops.length&&retry)timer=setTimeout(flush,retry)}}
+function showConnect(msg){const m=$('#cmsg');m.textContent=msg||'';m.hidden=!msg;if(gh){$('#fconn').repo.value=gh.repo}$('#connect').hidden=false}
+function startSync(){localOnly=false;
+  try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.repo===gh.repo){adopt(c.data||blank());ops=Array.isArray(c.ops)?c.ops:[];sha=c.sha||null}}catch(e){}
+  fillSetup();render();setSync('Connecting…');ops.length?flush():refresh();
+  if(!poll){poll=setInterval(()=>{if(document.visibilityState==='visible')ops.length?flush():refresh()},60000);
+    addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ops.length?flush():refresh()});addEventListener('online',()=>ops.length?flush():refresh())}}
+function startLocal(){localOnly=true;gh=null;try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)adopt(j)}catch(e){}setSync('Saved in this browser only','warn');fillSetup();render()}
+$('#fconn').onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('.primary');
+  const repo=f.repo.value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/,'').replace(/\/+$/,''),token=f.token.value.trim();
+  const say=m=>{const x=$('#cmsg');x.textContent=m;x.hidden=false};
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return say('Write the repository as owner/name, for example maria/our-money-data.');
+  const prev=gh;gh={repo,token};btn.disabled=true;btn.textContent='Checking…';
+  try{const r=await api('');
+    if(r.status===401)throw 'GitHub didn’t accept that token. Copy it again, or create a new one.';
+    if(r.status===404)throw 'GitHub can’t find that repository with this token. Check the name, and that the token was given access to it.';
+    if(!r.ok)throw `GitHub answered with an error (${r.status}). Try again in a minute.`;
+    const j=await r.json();
+    if(!j.private)throw 'That repository is public, so anyone could read your budget. Make it private on GitHub (Settings, General, Danger Zone, Change visibility), then connect again.';
+    const w=await api('/contents/data.json');if(w.status===403)throw 'This token can’t read the repository’s contents. Set Contents to Read and write.';
+    localStorage.setItem(GK,JSON.stringify(gh));f.token.value='';$('#connect').hidden=true;startSync()}
+  catch(m){gh=prev;say(typeof m==='string'?m:'Couldn’t reach GitHub. Check your internet connection and try again.')}
+  finally{btn.disabled=false;btn.textContent='Connect'}};
+$('#clocal').onclick=()=>{try{localStorage.setItem(GK,'"local"')}catch(e){}$('#connect').hidden=true;startLocal()};
+
+/* toast with undo */
+let tTimer,undoFn=null;
+function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').hidden=!undo;$('#toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>{$('#toast').hidden=true},6000)}
+$('#tundo').onclick=()=>{undoFn&&undoFn();$('#toast').hidden=true};
+$('#tx').onclick=()=>{$('#toast').hidden=true};
+async function remove(col,id,label){const o=S[col].find(x=>x.id===id);if(!o)return;if(await del(col,id))toast(label+' deleted.',()=>put(col,o))}
+
+/* derived numbers */
+const inM=(t,m)=>typeof t.date==='string'&&t.date.startsWith(m);
+const dim=K=>{const[y,m]=K.split('-').map(Number);return new Date(y,m,0).getDate()};
+const mdiff=(a,b)=>{const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return(y2-y1)*12+m2-m1};
+const dayIn=(K,d)=>`${K}-${pad(Math.min(Math.max(1,num(d)),dim(K)))}`;
+const closeD=(c,K)=>dayIn(K,c.cut);
+const dueD=(c,K)=>num(c.due)>num(c.cut)?dayIn(K,c.due):dayIn(shiftM(K,1),c.due);
+const stmtOf=(c,date)=>date<=closeD(c,date.slice(0,7))?date.slice(0,7):shiftM(date.slice(0,7),1);
+const card=id=>S.cards.find(c=>c.id===id);
+const instMo=i=>Math.round(num(i.total)/Math.max(1,num(i.months))*100)/100;
+const instAt=(i,K)=>{const k=mdiff(i.start||'',K);return k>=0&&k<num(i.months)?k:-1};
+const instRows=m=>S.inst.filter(i=>i.start&&instAt(i,m)>=0).map(i=>{const c=card(i.card);return{id:'i-'+i.id,inst:1,kind:'expense',amount:instMo(i),cat:i.cat,who:i.who,card:i.card,date:c?closeD(c,m):m+'-01',note:`${i.name} · installment ${instAt(i,m)+1} of ${num(i.months)}`}});
+const exps=m=>S.tx.filter(t=>t.kind==='expense'&&inM(t,m)).concat(instRows(m));
+const stmtAmt=(c,K)=>sum(S.tx.filter(t=>t.kind==='expense'&&t.card===c.id&&t.date&&stmtOf(c,t.date)===K))+sum(S.inst.filter(i=>i.card===c.id&&i.start&&instAt(i,K)>=0),instMo);
+const paidFor=(c,K)=>sum(S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id&&t.stmt===K));
+const daysTo=d=>{const[y,m,x]=d.split('-').map(Number);return Math.round((new Date(y,m-1,x)-new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()))/864e5)};
+const nice=d=>{const[y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x).toLocaleDateString('en-PH',{month:'short',day:'numeric'})};
+function cardState(c){const open=stmtOf(c,today),unpaid=[];
+  for(let k=-12;k<0;k++){const K=shiftM(open,k),a=stmtAmt(c,K),rem=Math.round((a-paidFor(c,K))*100)/100;if(rem>0.009)unpaid.push({K,a,rem,due:dueD(c,K)})}
+  const unbilled=sum(S.inst.filter(i=>i.card===c.id&&i.start),i=>{const k=mdiff(i.start,open);return instMo(i)*Math.max(0,num(i.months)-Math.max(0,k+1))});
+  const oa=stmtAmt(c,open);return{open,oa,unpaid,unbilled,used:sum(unpaid,u=>u.rem)+oa+unbilled}}
+const paid=m=>S.tx.filter(t=>t.kind==='income'&&t.status==='paid'&&inM(t,m));
+const CURS=['USD','EUR','PHP','GBP','AUD','CAD','SGD'];
+const curOf=t=>CURS.includes(t.cur)?t.cur:'PHP';
+const money=(n,c)=>c==='PHP'?peso(n):new Intl.NumberFormat('en-PH',{style:'currency',currency:c,maximumFractionDigits:2}).format(num(n));
+const rate=c=>c==='PHP'?1:num(S.cfg.rates[c])||1;
+const netCur=t=>num(t.amount)*(1-num(t.fee)/100);
+const hasPhp=t=>t.php!=null&&t.php!=='';
+const incPHP=t=>hasPhp(t)?num(t.php):netCur(t)*rate(curOf(t));
+const effRate=t=>{const n=netCur(t);return n?incPHP(t)/n:rate(curOf(t))};
+const grossPHP=t=>num(t.amount)*effRate(t);
+const taxOf=t=>grossPHP(t)*num(S.cfg.tax)/100;
+const platOf=t=>t.plat||'Not set';
+const potBal=()=>sum(S.tx.filter(t=>t.kind==='pot'))-sum(S.tx.filter(t=>t.kind==='expense'&&t.who==='joint'&&!t.card))-sum(S.tx.filter(t=>t.kind==='cardpay'&&t.from==='joint'));
+
+/* render */
+function opts(){
+  const w=`<option value="joint">Joint pot</option><option value="a">${esc(S.cfg.a)} (personal)</option><option value="b">${esc(S.cfg.b)} (personal)</option>`;
+  const p=`<option value="a">${esc(S.cfg.a)}</option><option value="b">${esc(S.cfg.b)}</option>`;
+  const c=S.cfg.cats.map(x=>`<option>${esc(x.n)}</option>`).join(''),co=S.cards.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  for(const[sel,h]of[['.whosel',w],['.psel',p],['.catsel',c],['.cardsel','<option value="">Cash / debit / e-wallet</option>'+co],['.cardonly',co||'<option value="">Add a card first</option>']])for(const s of $$(sel)){const v=s.value;if(s.dataset.h!==h){s.innerHTML=h;s.dataset.h=h;if(v)s.value=v}}
+  const cl=[...new Set(S.tx.filter(t=>t.kind==='income'&&t.client).map(t=>t.client))].sort().map(c=>`<option value="${esc(c)}">`).join('');if($('#clients').dataset.h!==cl){$('#clients').innerHTML=cl;$('#clients').dataset.h=cl}
+  const f=$('#xf'),fh=`<option value="">Everyone</option><option value="joint">Joint only</option><option value="a">${esc(S.cfg.a)} only</option><option value="b">${esc(S.cfg.b)} only</option>`;
+  if(f.dataset.h!==fh){const v=f.value;f.innerHTML=fh;f.dataset.h=fh;f.value=v}
+}
+function render(){
+  $('#mlabel').textContent=mName(month);
+  opts();
+  for(const b of $$('form button.primary'))b.disabled=readOnly;
+  const ex=exps(month),joint=ex.filter(t=>t.who==='joint'),bud=sum(S.cfg.cats,c=>c.b),js=sum(joint),left=bud-js;
+  $('#left').textContent=peso(left);
+  const cur=month===today.slice(0,7),dl=cur?new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate()-d0.getDate()+1:0;
+  $('#leftsub').textContent=`${peso(js)} of ${peso(bud)} spent`+(cur&&left>0?` · about ${peso(left/dl)} a day for the ${dl} day${dl>1?'s':''} left`:left<0?' · over budget':'');
+  $('#leftbar').style.width=Math.min(100,bud?js/bud*100:0)+'%';
+  const names=[...S.cfg.cats.map(c=>c.n),...new Set(joint.map(t=>t.cat).filter(n=>!S.cfg.cats.some(c=>c.n===n)))];
+  $('#catbars').innerHTML=names.map(n=>{const b=num((S.cfg.cats.find(c=>c.n===n)||{}).b),s=sum(joint.filter(t=>t.cat===n)),o=s>b;
+    return `<div class="bar${o?' over':''}"><span>${esc(n)}</span><span class="v">${peso(s)} / ${peso(b)}</span><span class="t"><i style="width:${Math.min(100,b?s/b*100:(s?100:0))}%"></i></span></div>`}).join('');
+  const pa=paid(month),ia=sum(pa.filter(t=>t.who==='a'),incPHP),ib=sum(pa.filter(t=>t.who==='b'),incPHP),tax=sum(pa,taxOf);
+  const pend=S.tx.filter(t=>t.kind==='income'&&t.status==='pending'),held=S.tx.filter(t=>t.kind==='income'&&t.status==='held');
+  const st=[[`${S.cfg.a} earned`,peso(ia),`personal spend ${peso(sum(ex.filter(t=>t.who==='a')))}`],[`${S.cfg.b} earned`,peso(ib),`personal spend ${peso(sum(ex.filter(t=>t.who==='b')))}`],[`Tax set-aside (${num(S.cfg.tax)}%)`,peso(tax),'keep this untouched'],['Joint pot balance',peso(potBal()),'after all joint spending'],['Unpaid invoices','≈ '+peso(sum(pend,incPHP)),`${pend.length} waiting`]];
+  if(held.length)st.push(['Not yet withdrawn','≈ '+peso(sum(held,incPHP)),`${held.length} in Wise, PayPal or platforms`]);
+  if(S.cards.length){const all=S.cards.flatMap(c=>cardState(c).unpaid.map(u=>({...u,c}))).sort((a,b)=>a.due.localeCompare(b.due));const nx=all[0];st.splice(4,0,['Credit card bills due',peso(sum(all,u=>u.rem)),nx?`next: ${nx.c.name}, ${nice(nx.due)}${daysTo(nx.due)<0?' (overdue)':''}`:'all paid'])}
+  const dlh=a=>a.map(([k,v,s])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd><small>${esc(s)}</small></div>`).join('');
+  $('#stats').innerHTML=dlh(st);
+  drawChart();
+  /* expenses */
+  const q=$('#xq').value.trim().toLowerCase(),fw=$('#xf').value;
+  const xl=ex.filter(t=>(!fw||t.who===fw)&&(!q||(t.note+' '+t.cat).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
+  $('#xt').innerHTML=xl.length?xl.map(t=>`<tr><td class="v" style="text-align:left">${esc(t.date.slice(5))}</td><td>${esc(t.note||'—')}</td><td>${esc(t.cat)}</td><td><span class="tag${t.who==='joint'?' j':''}">${esc(who(t.who))}</span></td><td>${t.card?esc((card(t.card)||{name:'Removed card'}).name):'Cash'}</td><td class="num">${peso(t.amount)}</td><td class="num">${t.inst?'<a href="#cards" class="note">On card</a>':`<button class="link" data-edit="${esc(t.id)}">Edit</button><button class="link" data-del="tx:${esc(t.id)}">Delete</button>`}</td></tr>`).join(''):`<tr><td colspan="7" class="empty">No expenses logged for ${esc(mName(month))} yet. Add one with the form.</td></tr>`;
+  $('#xtot').textContent=xl.length?`${xl.length} expense${xl.length>1?'s':''}, ${peso(sum(xl))} total`:'';
+  /* income */
+  $('#isplit').innerHTML=['a','b'].map(w=>{const l=pa.filter(t=>t.who===w),g=sum(l,incPHP),tx=sum(l,taxOf);return `<dl class="stats" style="grid-template-columns:1fr"><div><dt>${esc(S.cfg[w])} · ${esc(mName(month))}</dt><dd>${peso(g-tx)} usable</dd><small>${peso(g)} received − ${peso(tx)} for tax</small></div></dl>`}).join('');
+  const il=pa.slice().sort((a,b)=>b.date.localeCompare(a.date)),acts=t=>`<button class="link" data-edit="${esc(t.id)}">Edit</button><button class="link" data-del="tx:${esc(t.id)}">Delete</button>`;
+  const paidCell=t=>`${esc(money(t.amount,curOf(t)))}${num(t.fee)?`<br><small class="note">−${esc(num(t.fee))}% fee</small>`:''}`;
+  $('#it').innerHTML=il.length?il.map(t=>`<tr><td class="v" style="text-align:left">${esc(t.date.slice(5))}</td><td>${esc(t.client||'—')}</td><td>${esc(platOf(t))}${t.via?` · ${esc(t.via)}`:''}</td><td>${esc(who(t.who))}</td><td class="num">${paidCell(t)}</td><td class="num">${peso(incPHP(t))}${curOf(t)!=='PHP'?`<br><small class="note">${hasPhp(t)?'at':'est. at'} ₱${effRate(t).toFixed(2)}</small>`:''}</td><td class="num">${peso(taxOf(t))}</td><td class="num">${acts(t)}</td></tr>`).join(''):`<tr><td colspan="8" class="empty">Nothing converted to pesos in ${esc(mName(month))} yet.</td></tr>`;
+  $('#ih').innerHTML=held.length?held.sort((a,b)=>a.date.localeCompare(b.date)).map(t=>`<tr><td class="v" style="text-align:left">${esc(t.date)}</td><td>${esc(t.client||'—')}</td><td>${esc(t.via||'—')}</td><td>${esc(who(t.who))}</td><td class="num">${esc(money(netCur(t),curOf(t)))}<br><small class="note">≈ ${peso(incPHP(t))}</small></td><td class="num"><div class="row" style="justify-content:flex-end"><input type="number" min="0" step="0.01" style="width:130px;flex:none" placeholder="${Math.round(incPHP(t))}" aria-label="Pesos received" data-phpin="${esc(t.id)}"><button data-conv="${esc(t.id)}"${readOnly?' disabled':''}>Withdrawn</button></div>${acts(t)}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">Nothing waiting in Wise, PayPal or a platform.</td></tr>`;
+  $('#ip').innerHTML=pend.length?pend.sort((a,b)=>a.date.localeCompare(b.date)).map(t=>`<tr><td class="v" style="text-align:left">${esc(t.date)}</td><td>${esc(t.client||'—')}</td><td>${esc(platOf(t))}</td><td>${esc(who(t.who))}</td><td class="num">${paidCell(t)}</td><td class="num"><button data-paid="${esc(t.id)}"${readOnly?' disabled':''}>Got paid</button>${acts(t)}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">No unpaid invoices. Log one as “Invoiced, waiting” to track it here.</td></tr>`;
+  const yr=month.slice(0,4),yl=S.tx.filter(t=>t.kind==='income'&&t.status==='paid'&&inM(t,yr));$('#yh').textContent=`${yr} so far, in pesos received`;
+  const grp=(f,v)=>{const m={};for(const t of yl){const k=f(t);m[k]=(m[k]||0)+v(t)}return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const fees=grp(platOf,t=>grossPHP(t)-incPHP(t)),feeOfP=k=>(fees.find(x=>x[0]===k)||[0,0])[1];
+  const rl=grp(t=>`${t.via||'—'}|${curOf(t)}`,t=>t).filter(([k])=>!k.endsWith('|PHP')).map(([k])=>{const[v,c]=k.split('|'),l=yl.filter(t=>(t.via||'—')===v&&curOf(t)===c&&hasPhp(t)),n=sum(l,netCur);return n?[`${v}, ${c}`,sum(l,incPHP)/n]:null}).filter(Boolean);
+  $('#iyear').innerHTML=yl.length?`<div><strong>By platform</strong><ul class="mini">${grp(platOf,incPHP).map(([k,v])=>`<li><span>${esc(k)}</span><span>${peso(v)}${feeOfP(k)>1?` <small class="note">· ${peso(feeOfP(k))} fees</small>`:''}</span></li>`).join('')}</ul></div>
+    <div><strong>Top clients</strong><ul class="mini">${grp(t=>t.client||'No client name',incPHP).slice(0,8).map(([k,v])=>`<li><span>${esc(k)}</span><span>${peso(v)}</span></li>`).join('')}</ul></div>
+    ${rl.length?`<div><strong>Average rate you actually got</strong><ul class="mini">${rl.map(([k,v])=>`<li><span>${esc(k)}</span><span>₱${v.toFixed(2)}</span></li>`).join('')}</ul></div>`:''}`:`<p class="empty">Totals by platform and client show up once income is in pesos.</p>`;
+  /* cards */
+  const fo=`<option value="joint">Pay from joint pot</option><option value="a">Paid by ${esc(S.cfg.a)}</option><option value="b">Paid by ${esc(S.cfg.b)}</option>`;
+  $('#cl').innerHTML=S.cards.length?S.cards.map(c=>{const s=cardState(c),ins=S.inst.filter(i=>i.card===c.id),pays=S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
+    const lastK=shiftM(s.open,-1),lastA=stmtAmt(c,lastK);
+    return `<div class="cc"><h3>${esc(c.name)} <span class="tag${c.who==='joint'?' j':''}">${esc(who(c.who))}</span></h3>
+    <p class="note" style="margin:0">Cut-off every ${esc(num(c.cut))}${['th','st','nd','rd'][num(c.cut)%10>3||[11,12,13].includes(num(c.cut))?0:num(c.cut)%10]}, due on the ${esc(num(c.due))}${['th','st','nd','rd'][num(c.due)%10>3||[11,12,13].includes(num(c.due))?0:num(c.due)%10]}</p>
+    ${s.unpaid.length?s.unpaid.map(u=>{const dd=daysTo(u.due);return `<div class="prow"><span><strong>${esc(mName(u.K))} statement</strong> · ${peso(u.a)}${u.rem<u.a?`, ${peso(u.rem)} left`:''}<br><span class="${dd<=5?'due-soon':'note'}">Due ${esc(nice(u.due))} · ${dd<0?`${-dd} days overdue`:dd===0?'today':`in ${dd} day${dd>1?'s':''}`}</span></span><input type="number" min="0.01" step="0.01" value="${u.rem}" aria-label="Payment amount"><select aria-label="Paid from">${fo.replace(`value="${c.who}"`,`value="${c.who}" selected`)}</select><button class="primary" data-pay="${esc(c.id)}|${u.K}"${readOnly?' disabled':''}>Pay</button></div>`}).join(''):`<p class="k" style="margin:0">${lastA?`${esc(mName(lastK))} statement of ${peso(lastA)} is paid in full.`:'No bill due right now.'}</p>`}
+    <div><p class="note" style="margin:0">Current cycle, closes ${esc(nice(closeD(c,s.open)))}, due ${esc(nice(dueD(c,s.open)))}</p><p class="big">${peso(s.oa)}</p></div>
+    ${num(c.limit)?`<div class="bar"><span>Credit used</span><span class="v">${peso(s.used)} of ${peso(c.limit)} · ${peso(num(c.limit)-s.used)} available</span><span class="t"><i style="width:${Math.min(100,s.used/num(c.limit)*100)}%"></i></span></div>`:''}
+    ${ins.length?`<div><strong>Installments</strong><ul class="mini">${ins.map(i=>{const k=Math.min(num(i.months),Math.max(0,mdiff(i.start,s.open)+1));return `<li><span>${esc(i.name)} · ${peso(instMo(i))}/mo · ${k} of ${esc(num(i.months))} billed</span><span>${peso(instMo(i)*(num(i.months)-k))} left <button class="link" data-del="inst:${esc(i.id)}">Delete</button></span></li>`}).join('')}</ul></div>`:''}
+    ${pays.length?`<div><strong>Recent payments</strong><ul class="mini">${pays.map(p=>`<li><span>${esc(nice(p.date))} · ${esc(mName(p.stmt,1))} bill · ${p.from==='joint'?'joint pot':esc(who(p.from))}</span><span>${peso(p.amount)} <button class="link" data-del="tx:${esc(p.id)}">Undo</button></span></li>`).join('')}</ul></div>`:''}
+    <button class="link" style="justify-self:start" data-del="cards:${esc(c.id)}">Remove card</button></div>`}).join(''):`<p class="empty">No cards yet. Add your card with its cut-off and due day. Then pick it under “Paid with” when you log groceries, and the bill builds up here.</p>`;
+  /* goals */
+  $('#gl').innerHTML=S.goals.length?S.goals.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(g=>{const t=num(g.target),s=num(g.saved),p=t?Math.min(100,s/t*100):0;
+    let pace='';if(g.due&&s<t){const[y,m]=g.due.split('-').map(Number),mo=(y-d0.getFullYear())*12+(m-1-d0.getMonth());pace=mo>0?`${peso((t-s)/mo)} a month to reach it by ${esc(g.due)}`:`Due ${esc(g.due)}`}
+    return `<div class="goal"><span class="tag${g.who==='joint'?' j':''}" style="justify-self:start">${esc(who(g.who))}</span><h3>${esc(g.name)}</h3><p class="big">${peso(s)}</p><div class="bar"><span>${Math.round(p)}% of ${peso(t)}</span><span class="v">${s>=t?'Reached':peso(t-s)+' to go'}</span><span class="t"><i style="width:${p}%"></i></span></div>${pace?`<p class="note" style="margin:0">${pace}</p>`:''}<div class="row"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="₱ amount" aria-label="Amount for ${esc(g.name)}" data-amt="${esc(g.id)}"><button data-dep="${esc(g.id)}"${readOnly?' disabled':''}>Add</button><button data-wd="${esc(g.id)}"${readOnly?' disabled':''}>Take out</button></div><button class="link" style="justify-self:start" data-del="goals:${esc(g.id)}">Delete goal</button></div>`}).join(''):`<p class="empty">No goals yet. An emergency fund of 3–6 months of joint spending is a good first one for freelancers.</p>`;
+}
+function drawChart(){const s=$('#chart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const ms=[...Array(6)].map((_,i)=>shiftM(month,i-5)),data=ms.map(m=>({m,i:sum(paid(m),incPHP),e:sum(exps(m))}));
+  const mx=Math.max(1,...data.flatMap(d=>[d.i,d.e])),L=W<520?8:64,B=28,T=24,cw=(W-L-8)/6,bw=Math.min(36,cw*.3),y=v=>T+(H-T-B)*(1-v/mx);
+  let o='';const ticks=W<520?[]:[0,.5,1].map(f=>mx*f);
+  for(const t of ticks)o+=`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${t>=1000?'₱'+Math.round(t/1000)+'k':'₱'+Math.round(t)}</text>`;
+  data.forEach((d,k)=>{const cx=L+cw*k+cw/2;
+    o+=`<rect x="${cx-bw-2}" y="${y(d.i)}" width="${bw}" height="${H-B-y(d.i)}" rx="4" fill="var(--ink)"><title>Income ${peso(d.i)}</title></rect><rect x="${cx+2}" y="${y(d.e)}" width="${bw}" height="${H-B-y(d.e)}" rx="4" fill="var(--spend)"><title>Spending ${peso(d.e)}</title></rect>`;
+    o+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="13" fill="${d.m===month?'var(--ink)':'var(--mut)'}" font-weight="${d.m===month?700:500}">${esc(mName(d.m,1))}</text>`});
+  if(!data.some(d=>d.i||d.e))o+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="15" fill="var(--mut)">Log income and expenses to see the trend</text>`;
+  s.innerHTML=o}
+const chartRO=new ResizeObserver(drawChart);chartRO.observe($('#chart'));
+
+/* setup form */
+function catRow(c){return `<tr><td><input name="cn" value="${esc(c.n)}" maxlength="40" aria-label="Category name"></td><td><input name="cb" type="number" min="0" step="1" value="${esc(num(c.b))}" aria-label="Budget" style="text-align:right"></td><td class="num"><button type="button" class="link" data-rmcat>Remove</button></td></tr>`}
+function fillSetup(){ghInfo();const f=$('#fs');if(f.contains(document.activeElement))return;f.a.value=S.cfg.a;f.b.value=S.cfg.b;f.tax.value=num(S.cfg.tax);f.pot.value=num(S.cfg.pot);$('#sc').innerHTML=S.cfg.cats.map(catRow).join('');$('#srates').innerHTML=CURS.filter(c=>c!=='PHP').map(c=>`<label style="flex:1 1 100px">₱ per 1 ${c}<input type="number" min="0" step="0.01" data-rate="${c}" value="${esc(num(S.cfg.rates[c]))}"></label>`).join('');$('#sfees').innerHTML=Object.keys(S.cfg.fees).map(k=>`<label style="flex:1 1 120px">${esc(k)} %<input type="number" min="0" max="100" step="0.1" data-fee="${esc(k)}" value="${esc(num(S.cfg.fees[k]))}"></label>`).join('')}
+$('#addcat').onclick=()=>{$('#sc').insertAdjacentHTML('beforeend',catRow({n:'',b:0}));$('#sc tr:last-child input').focus()};
+$('#fs').onsubmit=async e=>{e.preventDefault();const f=e.target;
+  const cats=[...$('#sc').rows].map(r=>({n:r.querySelector('[name=cn]').value.trim(),b:num(r.querySelector('[name=cb]').value)})).filter(c=>c.n);
+  const c={a:f.a.value.trim()||'Partner A',b:f.b.value.trim()||'Partner B',tax:num(f.tax.value),pot:num(f.pot.value),cats:cats.length?cats:DEF.cats,rates:Object.fromEntries($$('[data-rate]').map(i=>[i.dataset.rate,num(i.value)])),fees:Object.fromEntries($$('[data-fee]').map(i=>[i.dataset.fee,num(i.value)]))};
+  if(await putCfg(c)){S.cfg=c;$('#ssaved').textContent='Saved.';setTimeout(()=>$('#ssaved').textContent='',3000);render()}};
+
+/* forms */
+const amt=v=>Math.round(num(v)*100)/100;
+const fi=$('#fi');
+function updEst(){const cur=fi.cur.value,a=num(fi.amount.value),fee=num(fi.fee.value),net=a*(1-fee/100),st=fi.status.value;
+  $('#phpl').hidden=!(st==='paid'&&cur!=='PHP');
+  $('#iest').textContent=!a?'':cur==='PHP'?(fee?`After the ${fee}% fee you receive ${peso(net)}.`:''):`${fee?`After the ${fee}% fee: ${money(net,cur)}. `:''}≈ ${peso(net*rate(cur))} at your planning rate of ₱${rate(cur)}${st==='paid'?'. Enter what actually landed above for your real rate.':'.'}`}
+fi.plat.onchange=()=>{fi.fee.value=num(S.cfg.fees[fi.plat.value]);updEst()};
+fi.addEventListener('input',updEst);fi.addEventListener('change',updEst);
+function resetForm(f,label){f.reset();if(f===fi){fi.fee.value=num(S.cfg.fees[fi.plat.value]);setTimeout(updEst)}f.date&&(f.date.value=defDate());const c=f.querySelector('.cancel');if(c)c.hidden=true;f.querySelector('.primary').textContent=label;edit=null;f.querySelector('h2').textContent=f.id==='fx'?'Add an expense':'Log income'}
+const defDate=()=>month===today.slice(0,7)?today:month+'-01';
+$('#fx').onsubmit=async e=>{e.preventDefault();const f=e.target,id=edit&&edit.f==='fx'?edit.id:uid();
+  if(await put('tx',{id,kind:'expense',amount:amt(f.amount.value),cat:f.cat.value,who:f.who.value,card:f.card.value,date:f.date.value,note:f.note.value.trim()})){const was=!!edit;resetForm(f,'Add expense');toast(was?'Expense updated.':'Expense added.');f.amount.focus()}};
+$('#fi').onsubmit=async e=>{e.preventDefault();const f=e.target,id=edit&&edit.f==='fi'?edit.id:uid();
+  const cur=f.cur.value,php=f.status.value==='paid'&&cur!=='PHP'&&f.php.value!==''?amt(f.php.value):null;
+  if(await put('tx',{id,kind:'income',amount:amt(f.amount.value),cur,plat:f.plat.value,fee:num(f.fee.value),via:f.via.value,php,who:f.who.value,client:f.client.value.trim(),date:f.date.value,status:f.status.value})){const was=!!edit;resetForm(f,'Save income');toast(was?'Income updated.':'Income saved.')}};
+$('#fp').onsubmit=async e=>{e.preventDefault();const f=e.target;
+  if(await put('tx',{id:uid(),kind:'pot',amount:amt(f.amount.value),who:f.who.value,date:f.date.value})){f.amount.value='';toast('Contribution added.')}};
+$('#fc').onsubmit=async e=>{e.preventDefault();const f=e.target;
+  if(await put('cards',{id:uid(),name:f.name.value.trim(),who:f.who.value,cut:Math.round(num(f.cut.value)),due:Math.round(num(f.due.value)),limit:amt(f.limit.value)})){f.reset();toast('Card added.')}};
+$('#fn').onsubmit=async e=>{e.preventDefault();const f=e.target;if(!f.card.value)return toast('Add a credit card first.');
+  if(await put('inst',{id:uid(),name:f.name.value.trim(),total:amt(f.total.value),months:Math.round(num(f.months.value)),card:f.card.value,who:f.who.value,cat:f.cat.value,start:f.start.value})){f.reset();f.start.value=today.slice(0,7);nm();toast('Installment added.')}};
+const nm=()=>{const f=$('#fn'),t=num(f.total.value),m=num(f.months.value);$('#nmonthly').textContent=t&&m?`${peso(t/m)} a month for ${m} months. If there’s interest, enter the total you’ll actually pay.`:'0% installment: monthly = total ÷ months. If there’s interest, enter the total you’ll actually pay.'};
+$('#fn').oninput=nm;$('#fn').start.value=today.slice(0,7);
+$('#fg').onsubmit=async e=>{e.preventDefault();const f=e.target;
+  if(await put('goals',{id:uid(),name:f.name.value.trim(),target:amt(f.target.value),saved:amt(f.saved.value),who:f.who.value,due:f.due.value})){f.reset();toast('Goal created.')}};
+for(const f of $$('#fx,#fi'))f.querySelector('.cancel').onclick=()=>resetForm(f,f.id==='fx'?'Add expense':'Save income');
+
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.del){const[col,id]=d.del.split(':');remove(col,id,{goals:'Goal',cards:'Card',inst:'Installment'}[col]||'Entry')}
+  else if(d.edit){const t=S.tx.find(x=>x.id===d.edit);if(!t)return;const f=t.kind==='expense'?$('#fx'):$('#fi');edit={f:f.id,id:t.id};
+    for(const k of['amount','cat','who','card','date','note','client','status','via','php'])if(f[k])f[k].value=t[k]??'';
+    if(f===fi){fi.cur.value=curOf(t);fi.plat.value=t.plat||'Direct client';fi.fee.value=num(t.fee);if(!t.via)fi.via.selectedIndex=3;updEst()}
+    f.querySelector('h2').textContent='Edit entry';f.querySelector('.primary').textContent='Save changes';f.querySelector('.cancel').hidden=false;f.amount.focus()}
+  else if(d.paid){const t=S.tx.find(x=>x.id===d.paid);if(!t)return;const php=curOf(t)==='PHP';
+    if(await put('tx',{...t,status:php?'paid':'held',invoiced:t.date,date:today}))toast(php?`Marked paid today. ${peso(taxOf(t))} goes to the tax set-aside.`:'Moved to “Waiting to withdraw”. Mark it withdrawn when it’s in pesos.')}
+  else if(d.conv){const t=S.tx.find(x=>x.id===d.conv),i=$(`[data-phpin="${CSS.escape(d.conv)}"]`);if(!t)return;const v=i.value===''?Math.round(incPHP(t)*100)/100:amt(i.value);
+    if(await put('tx',{...t,status:'paid',php:v,paidOn:t.date,date:today}))toast(`${peso(v)} received at ₱${(v/netCur(t)).toFixed(2)} per ${curOf(t)}. ${peso(v/netCur(t)*num(t.amount)*num(S.cfg.tax)/100)} goes to the tax set-aside.`)}
+  else if(d.pay){const[cid,K]=d.pay.split('|'),row=b.closest('.prow'),v=amt(row.querySelector('input').value),from=row.querySelector('select').value;if(!v)return;
+    if(await put('tx',{id:uid(),kind:'cardpay',card:cid,stmt:K,amount:v,from,date:today}))toast(`Paid ${peso(v)}${from==='joint'?' from the joint pot':''}.`)}
+  else if(d.dep||d.wd){const id=d.dep||d.wd,g=S.goals.find(x=>x.id===id),i=$(`[data-amt="${CSS.escape(id)}"]`),v=amt(i.value);if(!g||!v)return i.focus();
+    if(await put('goals',{...g,saved:Math.max(0,amt(num(g.saved)+(d.dep?v:-v)))}))i.value=''}
+  else if('rmcat' in d)b.closest('tr').remove()});
+$('#bcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'our-money',v:1,tx:S.tx,goals:S.goals,cards:S.cards,inst:S.inst,cfg:S.cfg}));toast('All data copied. Paste it somewhere safe, or into Import on your website.')}catch(e){toast('Copy was blocked by the browser.')}};
+function ghInfo(){$('#ghinfo').textContent=gh?`Connected to ${gh.repo}. Every change is saved to data.json in that repository, so its history doubles as a backup.`:'Not syncing: this budget is saved in this browser only.';
+  $('#ghbtns').innerHTML=gh?'<button type="button" id="ghnow">Sync now</button><button type="button" id="ghoff">Disconnect this device</button>':'<button type="button" id="ghon" class="primary">Connect to GitHub</button>'}
+let offArm=0,impArm=0;
+$('#ghbtns').onclick=e=>{const id=e.target.id;
+  if(id==='ghnow'){ops.length?flush():(etag=null,refresh())}
+  else if(id==='ghon')showConnect();
+  else if(id==='ghoff'){if(ops.length&&Date.now()-offArm>4000){offArm=Date.now();return toast('Some changes haven’t reached GitHub yet. Click Disconnect again to drop them.')}
+    try{localStorage.removeItem(GK);localStorage.removeItem(CK)}catch(x){}location.reload()}};
+$('#bimp').onclick=()=>{let d;try{d=JSON.parse($('#bin').value)}catch(e){return toast('That isn’t valid JSON. Copy all data again and paste the whole thing.')}
+  if(!d||!Array.isArray(d.tx))return toast('That doesn’t look like Our Money data.');
+  if(Date.now()-impArm>5000){impArm=Date.now();return toast(`Import ${d.tx.length} entries, ${(d.goals||[]).length} goals and ${(d.cards||[]).length} cards, replacing everything here? Click Import again to confirm.`)}
+  impArm=0;change({t:'all',v:d});$('#bin').value='';toast('Imported.')};
+$('#xq').oninput=render;$('#xf').onchange=render;
+$('#xcsv').onclick=async()=>{const rows=exps(month).map(t=>[t.date,t.note||'',t.cat,who(t.who),t.card?(card(t.card)||{name:''}).name:'Cash',t.amount].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+  try{await navigator.clipboard.writeText(['Date,Note,Category,Whose,Paid with,Amount',...rows].join('\n'));toast('Copied. Paste into Sheets or Excel.')}catch(e){toast('Copy was blocked by the browser.')}};
+
+/* month + routing */
+function setMonth(k){month=shiftM(month,k);for(const f of $$('#fx,#fi,#fp'))if(!edit)f.date.value=defDate();render()}
+$('#prev').onclick=()=>setMonth(-1);$('#next').onclick=()=>setMonth(1);
+const views=['overview','expenses','cards','income','pot','goals','setup'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
+  for(const x of views)$('#v-'+x).hidden=x!==v;for(const a of $$('#tabs a'))a.toggleAttribute('aria-current',a.hash==='#'+v);drawChart()}
+addEventListener('hashchange',route);
+for(const f of $$('#fx,#fi,#fp'))f.date.value=today;
+fillSetup();route();render();fi.fee.value=num(S.cfg.fees[fi.plat.value]);updEst();
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem(GK)||'null')}catch(e){}
+if(saved&&saved.repo&&saved.token){gh=saved;startSync()}else if(saved==='local')startLocal();else{showConnect();setSync('Not connected','warn')}
+}
+</script>
+</body>
+</html>
