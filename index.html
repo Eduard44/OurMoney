@@ -197,6 +197,7 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
 <div class="vh"><h2>Credit cards</h2><div class="acts"><button class="primary" data-open="fq">+ Card purchase</button><button class="" data-open="fn">Add installment</button><button class="" data-open="fc">Add card</button></div></div>
   <div class="grid2"><div id="guide" class="cc" hidden></div>
   <div id="dues" class="cc" hidden></div></div>
+  <div id="install" class="cc" style="margin-bottom:20px"></div>
   <div class="two">
     <div style="display:grid;gap:20px">
       <form id="fq" class="form">
@@ -636,6 +637,11 @@ function render(){
     else{l={withdraw:'Withdrew cash',transfer:'Moved money',out:'Sent out',deposit:'Deposited',adjust:'Balance corrected'}[t.mt]||'Moved money';sub=[t.from&&nm2(t.from),t.to&&nm2(t.to)].filter(Boolean).join(' → ')+(t.note?` · ${t.note}`:'');v=peso(t.amount);c='mv'}
     return `<li><span class="d">${esc(nice(t.date))}</span><span class="t">${esc(l)}<small>${esc(sub)}</small></span><span class="num amt ${c}">${esc(v)}</span></li>`}).join(''):'<li><span></span><span class="note">Nothing logged yet. Tap “+ Add” to start.</span><span></span></li>';
   drawChart();renderEarn();
+  /* all installments */
+  {const rows=S.inst.filter(i=>i.start).map(i=>{const c=card(i.card),open=c?stmtOf(c,today):today.slice(0,7),N=num(i.months),cur=mdiff(i.start,open)+1,left=Math.max(0,N-Math.max(0,cur-1)),mo=instMo(i);return{i,c,N,cur,left,mo,amt:mo*left,end:shiftM(i.start,N-1)}}).sort((a,b)=>(a.left===0)-(b.left===0)||a.end.localeCompare(b.end));
+   const act=rows.filter(r=>r.left>0),fin=rows.filter(r=>r.left===0),thisBill=sum(act.filter(r=>r.cur>=1&&r.cur<=r.N),r=>r.mo);
+   const tr=r=>`<tr><td><strong>${esc(r.i.name)}</strong></td><td>${esc(r.c?r.c.name:'Removed card')}</td><td class="num">${peso(r.mo)}</td><td><span class="note">${r.cur<1?`starts ${esc(mName(r.i.start,1))}`:r.left?`payment ${Math.min(r.cur,r.N)} of ${r.N}`:`all ${r.N} paid`}</span><span class="ppbar" style="max-width:160px;background:var(--line)"><i style="width:${Math.min(100,Math.max(0,r.cur-1)/r.N*100)}%"></i></span></td><td class="num">${peso(r.amt)}</td><td>${esc(mName(r.end))}</td><td class="num"><button class="link" data-del="inst:${esc(r.i.id)}">Delete</button></td></tr>`;
+   $('#install').innerHTML=`<div class="ehd"><h3>Installments</h3><button data-open="fn">+ Add installment</button></div>`+(act.length?`<p class="note" style="margin:0"><b>${act.length}</b> running · <b>${peso(thisBill)}</b> on this month’s card bills · <b>${peso(sum(act,r=>r.amt))}</b> left to pay in all</p><table class="stack"><thead><tr><th>Installment</th><th>Card</th><th class="num">Monthly</th><th>Progress</th><th class="num">Left to pay</th><th>Last bill</th><th></th></tr></thead><tbody>${act.map(tr).join('')}</tbody></table>`:'<p class="empty" style="margin:0">No installments yet. Add one with the card it’s on, and its monthly amount goes on that card’s bill every month.</p>')+(fin.length?`<details><summary>Finished (${fin.length})</summary><table class="stack"><tbody>${fin.map(tr).join('')}</tbody></table></details>`:'')}
   /* payments due this month: bills, pay-later, installments, card bills */
   {const isNow=month===today.slice(0,7),items=[];
    const dueTxt=(due,done)=>{const dd=daysTo(due);return `Due ${esc(nice(due))}${isNow&&!done?` · <span class="${dd<0?'due-soon':dd<=3?'due-soon':''}">${dd<0?`${-dd} day${dd<-1?'s':''} late`:dd===0?'due today':`in ${dd} day${dd>1?'s':''}`}</span>`:''}`};
