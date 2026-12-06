@@ -70,6 +70,10 @@ label{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--mut)}
 .stats div{background:#fff;border-radius:16px;padding:14px 16px}.cc .stats div{background:var(--soft)}
 .stats dt{font-size:13px;color:var(--mut)}.stats dd{margin:2px 0 0;font-weight:800;font-size:22px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
 .stats small{display:block;font-size:12px;color:var(--mut)}
+.ehd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.ehd h3{margin:0}
+.estat{margin:0;background:var(--bg,#fbf3ee);border-radius:14px;padding:12px 14px}.estat dt{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}.estat dt i{width:10px;height:10px;border-radius:3px;display:inline-block}.estat dd{margin:2px 0 4px;font-size:22px;font-weight:800}.estat small{display:block;color:var(--mut);font-size:13px;line-height:1.5}
+.up{color:#1f8a5b;font-weight:700}.down{color:#c0504d;font-weight:700}
+.etab summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}.etable{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.etable th,.etable td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}.etable .num{text-align:right;font-variant-numeric:tabular-nums}.etable tr.cur td{font-weight:800}.etable tfoot td{font-weight:800;border-bottom:0}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
 .fig{position:relative;min-height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -240,6 +244,13 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
 
 <section id="v-income" class="view band wrap" hidden>
 <div class="vh"><h2>Income</h2><div class="acts"><button class="primary" data-open="fi">+ Log income</button></div></div>
+  <div class="cc" id="ecard" style="margin-bottom:20px">
+    <div class="ehd"><h3 id="eh">Freelance earnings</h3><p class="legend" id="eleg"></p></div>
+    <div class="split" id="estats"></div>
+    <div class="fig"><svg id="echart" role="img" aria-label="Freelance earnings per month for each partner"></svg></div>
+    <p class="note" style="margin:0">Client payments in pesos, after platform fees, by the date you got paid. Money still in Wise or PayPal is counted at your usual rate. Unpaid invoices, savings and paybacks are left out.</p>
+    <details class="etab"><summary>See the numbers by month</summary><table class="etable"><thead><tr><th>Month</th><th class="num" id="eta"></th><th class="num" id="etb"></th><th class="num">Together</th></tr></thead><tbody id="etbody"></tbody></table></details>
+  </div>
   <div class="two">
     <form id="fi" class="form">
       <h2 id="fih">Log income</h2>
@@ -596,7 +607,7 @@ function render(){
     else if(t.kind==='pot'){l='Added to the joint pot';sub=who(t.who);v=peso(t.amount);c='mv'}
     else{l={withdraw:'Withdrew cash',transfer:'Moved money',out:'Sent out',deposit:'Deposited',adjust:'Balance corrected'}[t.mt]||'Moved money';sub=[t.from&&nm2(t.from),t.to&&nm2(t.to)].filter(Boolean).join(' → ')+(t.note?` · ${t.note}`:'');v=peso(t.amount);c='mv'}
     return `<li><span class="d">${esc(nice(t.date))}</span><span class="t">${esc(l)}<small>${esc(sub)}</small></span><span class="num amt ${c}">${esc(v)}</span></li>`}).join(''):'<li><span></span><span class="note">Nothing logged yet. Tap “+ Add” to start.</span><span></span></li>';
-  drawChart();
+  drawChart();renderEarn();
   /* expenses */
   const q=$('#xq').value.trim().toLowerCase(),fw=$('#xf').value;
   const xl=ex.filter(t=>(!fw||t.who===fw)&&(!q||(t.note+' '+t.cat).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
@@ -680,6 +691,40 @@ function drawChart(){const s=$('#chart'),W=s.clientWidth,H=s.clientHeight;if(W<1
   if(!data.some(d=>d.i||d.e))o+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="15" fill="var(--mut)">Log income and expenses to see the trend</text>`;
   s.innerHTML=o}
 const chartRO=new ResizeObserver(drawChart);chartRO.observe($('#chart'));
+
+/* freelance earnings: partner A vs partner B */
+const EC={a:'#a58cf0',b:'#f4a582'};
+const earnOf=(w,m)=>sum(S.tx.filter(t=>t.kind==='income'&&!t.src&&t.status!=='pending'&&t.who===w&&inM(t,m)),incPHP);
+const yearMs=y=>[...Array(12)].map((_,i)=>`${y}-${String(i+1).padStart(2,'0')}`);
+function renderEarn(){
+  const y=month.slice(0,4),ms=yearMs(y),cur=+month.slice(5),prev=shiftM(month,-1);
+  const nA=S.cfg.a||'Partner A',nB=S.cfg.b||'Partner B';
+  $('#eh').textContent=`Freelance earnings, ${y}`;
+  $('#eleg').innerHTML=`<span><i style="background:${EC.a}"></i>${esc(nA)}</span><span><i style="background:${EC.b}"></i>${esc(nB)}</span>`;
+  $('#eta').textContent=nA;$('#etb').textContent=nB;
+  const first=ms.findIndex(m=>earnOf('a',m)||earnOf('b',m)),from=first<0||first>=cur?0:first,span=cur-from,since=from?` since ${mName(ms[from],1)}`:'';
+  const chg=(n,o)=>{if(!o&&!n)return'same as last month';if(!o)return`<span class="up">up</span> from ₱0 last month`;const d=(n-o)/o*100;return Math.abs(d)<0.5?'about the same as last month':`<span class="${d>0?'up':'down'}">${d>0?'▲':'▼'} ${Math.abs(d).toFixed(0)}%</span> vs ${esc(mName(prev,1))} (${peso(o)})`};
+  const card=w=>{const v=ms.map(m=>earnOf(w,m)),tot=sum(v,x=>x),now=earnOf(w,month),last=earnOf(w,prev),upto=v.slice(0,cur),avg=sum(v.slice(from,cur),x=>x)/span,bi=v.indexOf(Math.max(...v));
+    return `<dl class="estat"><dt><i style="background:${EC[w]}"></i>${esc(S.cfg[w]||('Partner '+w.toUpperCase()))} · ${esc(mName(month))}</dt><dd>${peso(now)}</dd><small>${chg(now,last)}</small><small>${esc(y)} so far: <b>${peso(sum(upto,x=>x))}</b>${tot>sum(upto,x=>x)?` (${peso(tot)} incl. later months)`:''}</small><small>Monthly average${esc(since)}: ${peso(avg)}${v[bi]>0?` · best: ${esc(mName(ms[bi],1))} ${peso(v[bi])}`:''}</small></dl>`};
+  const ta=sum(ms.slice(0,cur),m=>earnOf('a',m)),tb=sum(ms.slice(0,cur),m=>earnOf('b',m)),tt=ta+tb;
+  $('#estats').innerHTML=card('a')+card('b')+`<dl class="estat"><dt>Together · ${esc(y)} so far</dt><dd>${peso(tt)}</dd><small>This month: ${peso(earnOf('a',month)+earnOf('b',month))}</small>${tt?`<small>${esc(nA)} ${Math.round(ta/tt*100)}% · ${esc(nB)} ${Math.round(tb/tt*100)}%</small>`:''}</dl>`;
+  let rows='';for(const m of ms.slice(Math.max(0,first))){const a=earnOf('a',m),b=earnOf('b',m);if(m>month&&!a&&!b)continue;rows+=`<tr${m===month?' class="cur"':''}><td>${esc(mName(m))}</td><td class="num">${peso(a)}</td><td class="num">${peso(b)}</td><td class="num">${peso(a+b)}</td></tr>`}
+  const ya=sum(ms,m=>earnOf('a',m)),yb=sum(ms,m=>earnOf('b',m));
+  $('#etbody').innerHTML=rows+`<tr><td><b>Whole year</b></td><td class="num"><b>${peso(ya)}</b></td><td class="num"><b>${peso(yb)}</b></td><td class="num"><b>${peso(ya+yb)}</b></td></tr>`;
+  drawEarn()}
+function drawEarn(){const s=$('#echart'),W=s.clientWidth,H=s.clientHeight;if(W<160||H<120)return;
+  const y=month.slice(0,4),ms=yearMs(y),data=ms.map(m=>({m,a:earnOf('a',m),b:earnOf('b',m)}));
+  const mx=Math.max(1,...data.flatMap(d=>[d.a,d.b])),narrow=W<560,L=narrow?40:64,B=28,T=16,cw=(W-L-4)/12,bw=Math.max(2,Math.min(22,cw*.36)),yv=v=>T+(H-T-B)*(1-v/mx),hv=v=>Math.max(0,H-B-yv(v));
+  const nice=v=>v>=1e6?'₱'+(v/1e6).toFixed(1)+'M':v>=1000?'₱'+Math.round(v/1000)+'k':'₱'+Math.round(v);
+  let o='';for(const f of [0,.5,1]){const t=mx*f;o+=`<line x1="${L}" x2="${W}" y1="${yv(t)}" y2="${yv(t)}" stroke="var(--line)"/><text x="${L-6}" y="${yv(t)+4}" text-anchor="end" font-size="${narrow?10:12}" fill="var(--mut)">${nice(t)}</text>`}
+  const nA=S.cfg.a||'Partner A',nB=S.cfg.b||'Partner B';
+  data.forEach((d,k)=>{const cx=L+cw*k+cw/2,isCur=d.m===month;
+    if(isCur)o+=`<rect x="${L+cw*k+1}" y="${T-8}" width="${Math.max(0,cw-2)}" height="${H-B-T+8}" rx="8" fill="var(--lav)" opacity=".45"/>`;
+    o+=`<rect x="${cx-bw-1}" y="${yv(d.a)}" width="${bw}" height="${hv(d.a)}" rx="3" fill="${EC.a}"><title>${esc(nA)}, ${esc(mName(d.m))}: ${peso(d.a)}</title></rect><rect x="${cx+1}" y="${yv(d.b)}" width="${bw}" height="${hv(d.b)}" rx="3" fill="${EC.b}"><title>${esc(nB)}, ${esc(mName(d.m))}: ${peso(d.b)}</title></rect>`;
+    const lab=mName(d.m,1);o+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="${narrow?11:13}" fill="${isCur?'var(--ink)':'var(--mut)'}" font-weight="${isCur?800:500}">${esc(narrow?lab.slice(0,1):lab)}</text>`});
+  if(!data.some(d=>d.a||d.b))o+=`<text x="${(W+L)/2}" y="${H/2}" text-anchor="middle" font-size="15" fill="var(--mut)">Log client payments to see your earnings</text>`;
+  s.innerHTML=o}
+new ResizeObserver(drawEarn).observe($('#echart'));
 
 /* setup form */
 function catRow(c){return `<tr><td><input name="cn" value="${esc(c.n)}" maxlength="40" aria-label="Category name"></td><td><input name="cb" type="number" min="0" step="1" value="${esc(num(c.b))}" aria-label="Budget" style="text-align:right"></td><td class="num"><button type="button" class="link" data-rmcat>Remove</button></td></tr>`}
@@ -817,7 +862,7 @@ function setMonth(k){month=shiftM(month,k);for(const f of $$('#fx,#fi,#fp,#fo,#f
 $('#prev').onclick=()=>setMonth(-1);$('#next').onclick=()=>setMonth(1);
 const views=['overview','expenses','cards','money','income','owed','pot','goals','wish','setup'];
 function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
-  for(const x of views)$('#v-'+x).hidden=x!==v;for(const a of $$('#tabs a'))a.toggleAttribute('aria-current',a.hash==='#'+v);drawChart()}
+  for(const x of views)$('#v-'+x).hidden=x!==v;for(const a of $$('#tabs a'))a.toggleAttribute('aria-current',a.hash==='#'+v);drawChart();drawEarn()}
 addEventListener('hashchange',route);
 for(const f of $$('#fx,#fi,#fp,#fo,#fm,#fq'))f.date.value=today;
 fo.start.value=today.slice(0,7);updO();
