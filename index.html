@@ -224,11 +224,14 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
         <h2>Add an installment</h2>
         <label>Item<input name="name" maxlength="60" required placeholder="e.g. Laptop"></label>
         <label>Total amount (₱)<input name="total" type="number" inputmode="decimal" step="0.01" min="1" required></label>
-        <label>Number of months<input name="months" type="number" min="2" max="60" required value="12"></label>
+        <label>Number of months<input name="months" type="number" min="1" max="60" required value="12"></label>
+        <label>Or the monthly amount (₱)<input name="mo" type="number" inputmode="decimal" step="0.01" min="0"></label>
+        <label>Payments already made<input name="paid" type="number" min="0" max="60" value="0"></label>
+        <p class="note" style="margin:0">For an installment you started before using this site: how many months you already paid. Those won’t show up as unpaid bills.</p>
         <label>Card<select name="card" class="cardonly" required></select></label>
         <label>Whose expense<select name="who" class="whosel"></select></label>
         <label>Category<select name="cat" class="catsel"></select></label>
-        <label>First billed on the statement for<input name="start" type="month" required></label>
+        <label>First billed on the statement for (the month of payment 1)<input name="start" type="month" required></label>
         <p class="note" style="margin:0" id="nmonthly">0% installment: monthly = total ÷ months. If there’s interest, enter the total you’ll actually pay.</p>
         <div class="row"><button class="primary">Add installment</button></div>
       </form>
@@ -534,7 +537,7 @@ const dueD=(c,K)=>num(c.due)>num(c.cut)?dayIn(K,c.due):dayIn(shiftM(K,1),c.due);
 const stmtOf=(c,date)=>date<=closeD(c,date.slice(0,7))?date.slice(0,7):shiftM(date.slice(0,7),1);
 const card=id=>S.cards.find(c=>c.id===id);
 const instMo=i=>Math.round(num(i.total)/Math.max(1,num(i.months))*100)/100;
-const instAt=(i,K)=>{const k=mdiff(i.start||'',K);return k>=0&&k<num(i.months)?k:-1};
+const instAt=(i,K)=>{const k=mdiff(i.start||'',K);return k>=Math.max(0,num(i.paid))&&k<num(i.months)?k:-1};
 const instRows=m=>S.inst.filter(i=>i.start&&instAt(i,m)>=0).map(i=>{const c=card(i.card);return{id:'i-'+i.id,inst:1,kind:'expense',amount:instMo(i),cat:i.cat,who:i.who,card:i.card,date:c?closeD(c,m):m+'-01',note:`${i.name} · installment ${instAt(i,m)+1} of ${num(i.months)}`}});
 const exps=m=>S.tx.filter(t=>t.kind==='expense'&&inM(t,m)).concat(instRows(m));
 const stmtAmt=(c,K)=>c.adj&&c.adj[K]!=null?num(c.adj[K]):sum(S.tx.filter(t=>t.kind==='expense'&&t.card===c.id&&t.date&&stmtOf(c,t.date)===K))+sum(S.inst.filter(i=>i.card===c.id&&i.start&&instAt(i,K)>=0),instMo);
@@ -742,7 +745,7 @@ function drawChart(){const s=$('#chart'),W=s.clientWidth,H=s.clientHeight;if(W<1
 /* amounts with commas: money boxes are text boxes that format as you type */
 const VD=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
 const fmtIn=v=>{let t=String(v??'').replace(/[^0-9.\-]/g,'');if(t==='')return'';const neg=t[0]==='-';t=t.replace(/-/g,'');const k=t.indexOf('.');let i=k<0?t:t.slice(0,k),f=k<0?null:t.slice(k+1).replace(/\./g,'').slice(0,2);i=i.replace(/^0+(?=\d)/,'');if(i===''&&f!==null)i='0';return (neg?'-':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(f!==null?'.'+f:'')};
-const NOTMONEY=['due','cut','months','tax','fee','day'];
+const NOTMONEY=['due','cut','months','tax','fee','day','paid'];
 function moneyfy(root=document){for(const el of root.querySelectorAll('input[type=number]')){if(NOTMONEY.includes(el.name)||el.dataset.fee!==undefined||el.dataset.rate!==undefined)continue;
   el.type='text';el.inputMode='decimal';el.autocomplete='off';el.classList.add('money');el.pattern='-?[0-9,]*\\.?[0-9]{0,2}';el.removeAttribute('step');el.removeAttribute('min');
   if(el.placeholder&&/^[\d.]+$/.test(el.placeholder))el.placeholder=fmtIn(el.placeholder);
@@ -856,9 +859,9 @@ fo.onsubmit=async e=>{e.preventDefault();const f=fo,id=uid(),amount=amt(f.amount
     if(o.iid){const c=card(f.card.value);await put('inst',{id:o.iid,name:`${o.note||'Purchase'} for ${name}`,total:amount,months,card:c.id,who:o.who,cat:'Lent to others',start:stmtOf(c,o.date)})}
     f.reset();f.date.value=defDate();f.start.value=today.slice(0,7);updO();toast(`Added: ${name} owes you ${peso(amount)}.`)}};
 $('#fn').onsubmit=async e=>{e.preventDefault();const f=e.target;if(!f.card.value)return toast('Add a credit card first.');
-  if(await put('inst',{id:uid(),name:f.name.value.trim(),total:amt(f.total.value),months:Math.round(num(f.months.value)),card:f.card.value,who:f.who.value,cat:f.cat.value,start:f.start.value})){f.reset();f.start.value=today.slice(0,7);nm();toast('Installment added.')}};
+  if(await put('inst',{id:uid(),name:f.name.value.trim(),total:amt(f.total.value),months:Math.round(num(f.months.value)),paid:Math.max(0,Math.round(num(f.paid.value))),card:f.card.value,who:f.who.value,cat:f.cat.value,start:f.start.value})){f.reset();f.start.value=today.slice(0,7);nm();toast('Installment added.')}};
 const nm=()=>{const f=$('#fn'),t=num(f.total.value),m=num(f.months.value);$('#nmonthly').textContent=t&&m?`${peso(t/m)} a month for ${m} months. If there’s interest, enter the total you’ll actually pay.`:'0% installment: monthly = total ÷ months. If there’s interest, enter the total you’ll actually pay.'};
-$('#fn').oninput=nm;$('#fn').start.value=today.slice(0,7);
+$('#fn').oninput=e=>{const f=$('#fn'),m=num(f.months.value);if(e&&e.target===f.mo&&m)f.total.value=amt(num(f.mo.value)*m)||'';else if(e&&(e.target===f.total||e.target===f.months)&&m&&f.total.value!=='')f.mo.value=amt(num(f.total.value)/m);nm()};$('#fn').start.value=today.slice(0,7);
 const fm=$('#fm'),updM=()=>{const t=fm.mt.value;$('#mfroml').hidden=t==='deposit';$('#mtol').hidden=!(t==='transfer'||t==='deposit')};fm.mt.onchange=updM;
 fm.onsubmit=async e=>{e.preventDefault();if(!S.accts.length)return toast('Add a bank, e-wallet or fund first.');const t=fm.mt.value,from=t==='deposit'?'':fm.from.value,to=t==='transfer'||t==='deposit'?fm.to.value:'';
   if(t==='transfer'&&from===to)return toast('Pick two different accounts.');
