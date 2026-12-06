@@ -101,7 +101,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
   <div class="mon"><button id="prev" aria-label="Previous month">‹</button><strong id="mlabel"></strong><button id="next" aria-label="Next month">›</button></div>
 </header>
 <nav class="tabs scroll" id="tabs">
-  <a href="#overview">Overview</a><a href="#expenses">Expenses</a><a href="#cards">Credit cards</a><a href="#income">Income</a><a href="#owed">Owed to us</a><a href="#pot">Joint pot</a><a href="#goals">Savings goals</a><a href="#setup">Setup</a>
+  <a href="#overview">Overview</a><a href="#expenses">Expenses</a><a href="#cards">Credit cards</a><a href="#money">Banks &amp; funds</a><a href="#income">Income</a><a href="#owed">Owed to us</a><a href="#pot">Joint pot</a><a href="#goals">Savings goals</a><a href="#setup">Setup</a>
 </nav>
 <main>
 <section id="v-overview" class="view">
@@ -140,8 +140,18 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 
 <section id="v-cards" class="view band wrap" hidden>
   <div id="guide" class="cc" style="margin-bottom:28px" hidden></div>
+  <div id="dues" class="cc" style="margin-bottom:28px" hidden></div>
   <div class="two">
     <div style="display:grid;gap:20px">
+      <form id="fq" class="form">
+        <h2>Log a card purchase</h2>
+        <div class="row"><label style="flex:1 1 120px">Amount (₱)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label><label style="flex:2 1 150px">Card<select name="card" class="cardonly"></select></label></div>
+        <label>Category<select name="cat" class="catsel"></select></label>
+        <label>Whose expense<select name="who" class="whosel"></select></label>
+        <div class="row"><label style="flex:1 1 140px">Date<input name="date" type="date" required></label><label style="flex:2 1 160px">Note<input name="note" maxlength="120" placeholder="e.g. SM groceries"></label></div>
+        <div class="row"><button class="primary">Add purchase</button></div>
+        <p class="note" style="margin:0">The card starts on today’s recommended one. Purchases also show on the Expenses tab and in your budget.</p>
+      </form>
       <form id="fc" class="form">
         <h2 id="fch">Add a credit card</h2>
         <label>Card name<input name="name" maxlength="40" required placeholder="e.g. BPI Gold"></label>
@@ -169,6 +179,35 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
   </div>
 </section>
 
+<section id="v-money" class="view band wrap" hidden>
+  <dl class="stats" id="mstats"></dl>
+  <div class="two" style="margin-top:28px">
+    <div style="display:grid;gap:20px">
+      <form id="fm" class="form">
+        <h2>Move money</h2>
+        <label>What happened<select name="mt"><option value="withdraw">Withdrew cash</option><option value="transfer">Moved between our accounts or funds</option><option value="out">Sent or paid out (bills, family, other)</option><option value="deposit">Deposited or received money</option></select></label>
+        <label id="mfroml">From<select name="from" class="acsel"></select></label>
+        <label id="mtol" hidden>To<select name="to" class="acsel"></select></label>
+        <label>Amount (₱)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+        <label>Date<input name="date" type="date" required></label>
+        <label>Note<input name="note" maxlength="80" placeholder="e.g. weekly cash, to travel fund"></label>
+        <p class="note" style="margin:0">Moving money doesn’t count as spending. When you buy something with a debit card or e-wallet, log it under Expenses and pick the account in “Paid with”.</p>
+        <div class="row"><button class="primary">Save</button></div>
+      </form>
+      <form id="fa" class="form">
+        <h2 id="fah">Add a bank, e-wallet or fund</h2>
+        <label>Name<input name="name" maxlength="40" required placeholder="e.g. BDO savings, Maya travel fund"></label>
+        <label>Kind<select name="type"><option value="bank">Bank account</option><option value="ewallet">E-wallet (GCash, Maya…)</option><option value="fund">Fund (money set aside for something)</option><option value="cash">Cash on hand</option></select></label>
+        <label>Whose<select name="who" class="whosel"></select></label>
+        <label>Balance right now (₱)<input name="bal" type="number" inputmode="decimal" step="0.01" required></label>
+        <label>Target for this fund (₱, optional)<input name="target" type="number" min="0" step="1"></label>
+        <div class="row"><button class="primary">Add</button><button type="button" class="cancel" hidden>Cancel</button></div>
+      </form>
+    </div>
+    <div id="al" style="display:grid;gap:16px;align-content:start"></div>
+  </div>
+</section>
+
 <section id="v-income" class="view band wrap" hidden>
   <div class="two">
     <form id="fi" class="form">
@@ -179,6 +218,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
       <label id="iclil">Client or project<input name="client" list="clients" maxlength="80" placeholder="e.g. Acme logo refresh"></label><datalist id="clients"></datalist>
       <div class="row cl"><label style="flex:2 1 140px">Platform<select name="plat"><option>Upwork</option><option>Fiverr</option><option>Direct client</option><option>Other</option></select></label><label style="flex:1 1 90px">Platform fee %<input name="fee" type="number" min="0" max="100" step="0.1"></label></div>
       <label class="cl">Paid out through<select name="via"><option>Wise</option><option>PayPal</option><option>Payoneer</option><option>Bank transfer</option><option>GCash / Maya</option><option>Platform balance</option></select></label>
+      <label>Landed in<select name="acct" class="acopt"></select></label>
       <label>Date<input name="date" type="date" required></label>
       <label class="cl">Status<select name="status"><option value="paid">Received and converted to pesos</option><option value="held">Received, still in Wise / PayPal / platform</option><option value="pending">Invoiced, waiting for payment</option></select></label>
       <label id="phpl">Pesos that actually landed (₱)<input name="php" type="number" inputmode="decimal" step="0.01" min="0"></label>
@@ -205,12 +245,15 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
     <form id="fo" class="form">
       <h2>Someone borrowed money</h2>
       <label>Who owes it<input name="name" list="debtors" maxlength="40" required placeholder="e.g. Cousin Ana"></label><datalist id="debtors"></datalist>
-      <label>Amount (₱)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+      <label>What for<input name="note" maxlength="80" placeholder="e.g. Nintendo Switch, school fees"></label>
+      <label>Total amount (₱)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
       <label>Lent by<select name="who" class="psel"></select></label>
       <label>Date<input name="date" type="date" required></label>
-      <label>Note<input name="note" maxlength="80" placeholder="e.g. for school fees"></label>
-      <label class="radio"><input type="checkbox" name="out" checked> It came out of this month’s money</label>
-      <p class="note" style="margin:0">Untick this for older loans. When someone pays you back, it counts as money in for that month.</p>
+      <label>How we paid for it<select name="pay"><option value="now">Cash or bank, this month</option><option value="card">On our credit card, in installments</option><option value="old">Before we started tracking</option></select></label>
+      <label id="ocardl" hidden>Which card<select name="card" class="cardonly"></select></label>
+      <label>How they pay us back<select name="plan"><option value="">Whenever they can</option><option value="monthly">Monthly installments</option></select></label>
+      <div class="row" id="oplan" hidden><label style="flex:1 1 90px">Months<input name="months" type="number" min="1" max="60" value="12"></label><label style="flex:2 1 150px">First payment<input name="start" type="month"></label></div>
+      <p class="note" id="onote" style="margin:0"></p>
       <div class="row"><button class="primary">Add</button></div>
     </form>
     <div><dl class="stats" id="ostats"></dl><div id="ol" style="display:grid;gap:16px;margin-top:24px"></div></div>
@@ -245,6 +288,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
       <label>Already saved (₱)<input name="saved" type="number" inputmode="decimal" step="0.01" min="0" value="0"></label>
       <label>Whose goal<select name="who" class="whosel"></select></label>
       <label>Reach it by (optional)<input name="due" type="date"></label>
+      <label>Kept in (optional)<select name="acct" class="acopt"></select></label>
+      <p class="note" style="margin:0">Link a fund, like your Maya travel fund, and the goal follows its balance automatically.</p>
       <div class="row"><button class="primary">Create goal</button></div>
     </form>
     <div class="goals" id="gl"></div>
@@ -306,7 +351,7 @@ const sum=(a,f=x=>x.amount)=>a.reduce((s,x)=>s+num(f(x)),0);
 const DEF={mode:'income',a:'Partner A',b:'Partner B',tax:8,pot:15000,cats:[{n:'Rent & utilities',b:25000},{n:'Groceries',b:12000},{n:'Dining out',b:5000},{n:'Transport',b:4000},{n:'Internet & phone',b:3000},{n:'Health',b:3000},{n:'Fun & subscriptions',b:3000},{n:'Other',b:3000}]};
 const RATES={USD:58,EUR:66,GBP:76,AUD:37,CAD:41,SGD:44},FEES={Upwork:10,Fiverr:20,'Direct client':0,Other:0};
 const mergeCfg=d=>({...DEF,...d,cats:Array.isArray(d.cats)?d.cats:DEF.cats,rates:{...RATES,...(d.rates||{})},fees:{...FEES,...(d.fees||{})}});
-const S={tx:[],goals:[],cards:[],inst:[],owed:[],cfg:mergeCfg({})};
+const S={tx:[],goals:[],cards:[],inst:[],owed:[],accts:[],cfg:mergeCfg({})};
 let db=null,readOnly=false,edit=null;
 const who=w=>w==='joint'?'Joint':w==='b'?S.cfg.b:S.cfg.a;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -315,9 +360,9 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS='our-money-v1',GK='our-money-github',CK='our-money-cache';
 let gh=null,sha=null,etag=null,ops=[],saving=false,timer=null,localOnly=false,poll=null;
 function setSync(t,c){const s=$('#sync');s.textContent=t;s.className='chip '+(c||'')}
-const KEYS=['tx','goals','cards','inst','owed'];
-const blank=()=>({tx:[],goals:[],cards:[],inst:[],owed:[],cfg:{}});
-const plain=()=>({tx:S.tx,goals:S.goals,cards:S.cards,inst:S.inst,owed:S.owed,cfg:S.cfg});
+const KEYS=['tx','goals','cards','inst','owed','accts'];
+const blank=()=>({tx:[],goals:[],cards:[],inst:[],owed:[],accts:[],cfg:{}});
+const plain=()=>({tx:S.tx,goals:S.goals,cards:S.cards,inst:S.inst,owed:S.owed,accts:S.accts,cfg:S.cfg});
 function adopt(d){for(const k of KEYS)S[k]=Array.isArray(d[k])?d[k]:[];S.cfg=mergeCfg(d.cfg||{})}
 function applyOp(d,o){if(o.t==='all'){for(const k of KEYS)d[k]=Array.isArray(o.v[k])?o.v[k].slice():[];d.cfg=o.v.cfg||{};return}
   if(o.t==='cfg'){d.cfg=o.v;return}
@@ -426,6 +471,20 @@ const grossPHP=t=>num(t.amount)*effRate(t);
 const taxOf=t=>t.src?0:grossPHP(t)*num(S.cfg.tax)/100;
 const SRC={savings:'From savings',other:'Other money in',repay:'Paid back to us'};
 const platOf=t=>t.src?SRC[t.src]||'Other money in':t.plat||'Not set';
+const acct=id=>S.accts.find(a=>a.id===id);
+const paidWith=t=>t.acct?(acct(t.acct)||{name:'Removed account'}).name:t.card?(card(t.card)||{name:'Removed card'}).name:'Cash';
+const ATYPE={bank:'Bank',ewallet:'E-wallet',fund:'Fund',cash:'Cash'};
+function acctRows(a){const r=[];for(const t of S.tx){if(!t.date||t.date<(a.since||''))continue;
+  if(t.kind==='move'){const lab={withdraw:'Withdrew cash',transfer:'Transfer',out:'Sent out',deposit:'Deposit',adjust:'Balance corrected'}[t.mt]||'Moved';
+    if(t.to===a.id)r.push({t,d:num(t.amount),l:t.mt==='transfer'?`From ${(acct(t.from)||{name:'?'}).name}`:lab});if(t.from===a.id)r.push({t,d:-num(t.amount),l:t.mt==='transfer'?`To ${(acct(t.to)||{name:'?'}).name}`:lab})}
+  else if(t.kind==='expense'&&t.acct===a.id)r.push({t,d:-num(t.amount),l:t.note||t.cat});
+  else if(t.kind==='income'&&t.status==='paid'&&t.acct===a.id)r.push({t,d:incPHP(t),l:t.client||platOf(t)});
+  else if(t.kind==='cardpay'&&t.acct===a.id)r.push({t,d:-num(t.amount),l:`${(card(t.card)||{name:'Card'}).name} bill`})}
+  return r.sort((x,y)=>y.t.date.localeCompare(x.t.date))}
+const bal=a=>Math.round((num(a.open)+sum(acctRows(a),r=>r.d))*100)/100;
+const oPlan=o=>o.plan&&num(o.plan.months)>0&&o.plan.start?o.plan:null;
+const oMo=o=>Math.round(num(o.amount)/num(o.plan.months)*100)/100;
+const oDue=o=>{const p=oPlan(o);if(!p)return 0;const k=Math.max(0,Math.min(num(p.months),mdiff(p.start,today.slice(0,7))+1));return Math.max(0,Math.round((Math.min(num(o.amount),oMo(o)*k)-num(o.back))*100)/100)};
 const oRem=o=>Math.max(0,Math.round((num(o.amount)-num(o.back))*100)/100);
 const potBal=()=>sum(S.tx.filter(t=>t.kind==='pot'))-sum(S.tx.filter(t=>t.kind==='expense'&&t.who==='joint'&&!t.card))-sum(S.tx.filter(t=>t.kind==='cardpay'&&t.from==='joint'));
 
@@ -433,8 +492,8 @@ const potBal=()=>sum(S.tx.filter(t=>t.kind==='pot'))-sum(S.tx.filter(t=>t.kind==
 function opts(){
   const w=`<option value="joint">Joint pot</option><option value="a">${esc(S.cfg.a)} (personal)</option><option value="b">${esc(S.cfg.b)} (personal)</option>`;
   const p=`<option value="a">${esc(S.cfg.a)}</option><option value="b">${esc(S.cfg.b)}</option>`;
-  const c=S.cfg.cats.map(x=>`<option>${esc(x.n)}</option>`).join(''),co=S.cards.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
-  for(const[sel,h]of[['.whosel',w],['.psel',p],['.catsel',c],['.cardsel','<option value="">Cash / debit / e-wallet</option>'+co],['.cardonly',co||'<option value="">Add a card first</option>']])for(const s of $$(sel)){const v=s.value;if(s.dataset.h!==h){s.innerHTML=h;s.dataset.h=h;if(v)s.value=v}}
+  const c=S.cfg.cats.map(x=>`<option>${esc(x.n)}</option>`).join(''),co=S.cards.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''),ao=S.accts.map(a=>`<option value="a:${esc(a.id)}">${esc(a.name)}</option>`).join('');
+  for(const[sel,h]of[['.whosel',w],['.psel',p],['.catsel',c],['.cardsel','<option value="">Cash</option>'+(co?`<optgroup label="Credit cards">${co}</optgroup>`:'')+(ao?`<optgroup label="Debit, bank or e-wallet">${ao}</optgroup>`:'')],['.acsel',S.accts.length?S.accts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join(''):'<option value="">Add an account first</option>'],['.acopt','<option value="">Not tracked</option>'+S.accts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')],['.cardonly',co||'<option value="">Add a card first</option>']])for(const s of $$(sel)){const v=s.value;if(s.dataset.h!==h){s.innerHTML=h;s.dataset.h=h;if(v)s.value=v}}
   const cl=[...new Set(S.tx.filter(t=>t.kind==='income'&&t.client).map(t=>t.client))].sort().map(c=>`<option value="${esc(c)}">`).join('');if($('#clients').dataset.h!==cl){$('#clients').innerHTML=cl;$('#clients').dataset.h=cl}
   const dn=[...new Set(S.owed.map(o=>o.name))].sort().map(n=>`<option value="${esc(n)}">`).join('');if($('#debtors').dataset.h!==dn){$('#debtors').innerHTML=dn;$('#debtors').dataset.h=dn}
   const f=$('#xf'),fh=`<option value="">Everyone</option><option value="joint">Joint only</option><option value="a">${esc(S.cfg.a)} only</option><option value="b">${esc(S.cfg.b)} only</option>`;
@@ -465,16 +524,17 @@ function render(){
   const st=['a','b'].map(w=>[`${S.cfg[w]} earned`,peso(ern(w)),`${sav(w)?peso(sav(w))+' from savings · ':''}personal spend ${peso(sum(ex.filter(t=>t.who===w)))}`]);
   st.push([`Tax set-aside (${num(S.cfg.tax)}%)`,peso(tax),'keep this untouched'],['Joint pot balance',peso(potBal()),'after all joint spending'],['Unpaid invoices','≈ '+peso(sum(pend,incPHP)),`${pend.length} waiting`]);
   if(held.length)st.push(['Not yet withdrawn','≈ '+peso(sum(held,incPHP)),`${held.length} in Wise, PayPal or platforms`]);
-  if(owedLeft)st.push(['Owed to you',peso(owedLeft),`${owedN} ${owedN===1?'person':'people'}`]);
+  const odue=sum(S.owed,oDue);if(owedLeft)st.push(['Owed to you',peso(owedLeft),`${owedN} ${owedN===1?'person':'people'}${odue?` · ${peso(odue)} due now`:''}`]);
+  if(S.accts.length){const liq=sum(S.accts.filter(a=>a.type!=='fund'),bal),fu=sum(S.accts.filter(a=>a.type==='fund'),bal);st.splice(2,0,['In our banks & wallets',peso(liq),fu?`plus ${peso(fu)} in funds`:`${S.accts.length} account${S.accts.length>1?'s':''}`])}
   if(S.cards.length){const all=S.cards.flatMap(c=>cardState(c).unpaid.map(u=>({...u,c}))).sort((a,b)=>a.due.localeCompare(b.due));const nx=all[0];st.splice(4,0,['Credit card bills due',peso(sum(all,u=>u.rem)),nx?`next: ${nx.c.name}, ${nice(nx.due)}${daysTo(nx.due)<0?' (overdue)':''}`:'all paid']);
-    const g=cardGuide(),bst=g.find(x=>x.st!=='stop');st.splice(5,0,['Card to use today',bst?bst.c.name:'None, use cash',bst?`${bst.dd} days to pay${bst.room!=null?` · ${peso(bst.room)} room`:''}`:'all cards at their limits'])}
+    const g=cardGuide(),bst=g.find(x=>x.st!=='stop');st.splice(5,0,['Next card bills so far',peso(sum(g,x=>x.cyc)),'grows as you use the cards'],['Card to use today',bst?bst.c.name:'None, use cash',bst?`${bst.dd} days to pay${bst.room!=null?` · ${peso(bst.room)} room`:''}`:'all cards at their limits'])}
   const dlh=a=>a.map(([k,v,s])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd><small>${esc(s)}</small></div>`).join('');
   $('#stats').innerHTML=dlh(st);
   drawChart();
   /* expenses */
   const q=$('#xq').value.trim().toLowerCase(),fw=$('#xf').value;
   const xl=ex.filter(t=>(!fw||t.who===fw)&&(!q||(t.note+' '+t.cat).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
-  $('#xt').innerHTML=xl.length?xl.map(t=>`<tr><td class="v" style="text-align:left">${esc(t.date.slice(5))}</td><td>${esc(t.note||'—')}</td><td>${esc(t.cat)}</td><td><span class="tag${t.who==='joint'?' j':''}">${esc(who(t.who))}</span></td><td>${t.card?esc((card(t.card)||{name:'Removed card'}).name):'Cash'}</td><td class="num">${peso(t.amount)}</td><td class="num">${t.inst?'<a href="#cards" class="note">On card</a>':`<button class="link" data-edit="${esc(t.id)}">Edit</button><button class="link" data-del="tx:${esc(t.id)}">Delete</button>`}</td></tr>`).join(''):`<tr><td colspan="7" class="empty">No expenses logged for ${esc(mName(month))} yet. Add one with the form.</td></tr>`;
+  $('#xt').innerHTML=xl.length?xl.map(t=>`<tr><td class="v" style="text-align:left">${esc(t.date.slice(5))}</td><td>${esc(t.note||'—')}</td><td>${esc(t.cat)}</td><td><span class="tag${t.who==='joint'?' j':''}">${esc(who(t.who))}</span></td><td>${esc(paidWith(t))}</td><td class="num">${peso(t.amount)}</td><td class="num">${t.inst?'<a href="#cards" class="note">On card</a>':`<button class="link" data-edit="${esc(t.id)}">Edit</button><button class="link" data-del="tx:${esc(t.id)}">Delete</button>`}</td></tr>`).join(''):`<tr><td colspan="7" class="empty">No expenses logged for ${esc(mName(month))} yet. Add one with the form.</td></tr>`;
   $('#xtot').textContent=xl.length?`${xl.length} expense${xl.length>1?'s':''}, ${peso(sum(xl))} total`:'';
   /* income */
   $('#isplit').innerHTML=['a','b'].map(w=>{const l=pa.filter(t=>t.who===w),g=sum(l,incPHP),tx=sum(l,taxOf);return `<dl class="stats" style="grid-template-columns:1fr"><div><dt>${esc(S.cfg[w])} · ${esc(mName(month))}</dt><dd>${peso(g-tx)} usable</dd><small>${peso(g)} received − ${peso(tx)} for tax</small></div></dl>`}).join('');
@@ -492,7 +552,14 @@ function render(){
     ${rl.length?`<div><strong>Average rate you actually got</strong><ul class="mini">${rl.map(([k,v])=>`<li><span>${esc(k)}</span><span>₱${v.toFixed(2)}</span></li>`).join('')}</ul></div>`:''}`:`<p class="empty">Totals by platform and client show up once income is in pesos.</p>`;
   /* cards */
   const gd=cardGuide(),best=gd.find(x=>x.st!=='stop'),gL={ok:'OK to use',low:'Almost at your limit',stop:'Stop using'};
-  $('#guide').hidden=!S.cards.length;
+  $('#guide').hidden=$('#dues').hidden=!S.cards.length;
+  const onBill=(c,K)=>S.tx.filter(t=>t.kind==='expense'&&t.card===c.id&&t.date&&stmtOf(c,t.date)===K).concat(instRows(K).filter(t=>t.card===c.id));
+  const catTxt=l=>{const m={};for(const t of l)m[t.cat]=(m[t.cat]||0)+num(t.amount);return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`${esc(k)} ${peso(v)}`).join(' · ')};
+  if(S.cards.length){const rows=[];for(const c of S.cards){const s=cardState(c);for(const u of s.unpaid)rows.push({c,K:u.K,due:u.due,cut:closeD(c,u.K),a:u.rem,st:'Closed, unpaid',l:onBill(c,u.K)});rows.push({c,K:s.open,due:dueD(c,s.open),cut:closeD(c,s.open),a:s.oa,st:'Still adding',l:onBill(c,s.open)})}
+    rows.sort((a,b)=>a.due.localeCompare(b.due));const soon=sum(rows.filter(r=>r.st!=='Still adding'),r=>r.a),nxt=sum(rows.filter(r=>r.st==='Still adding'),r=>r.a);
+    $('#dues').innerHTML=`<h2 style="margin:0">Card bills coming up</h2><table class="stack"><thead><tr><th>Card</th><th>Bill</th><th>Closes</th><th>Due</th><th>What’s on it</th><th class="num">Amount</th></tr></thead><tbody>${rows.map(r=>`<tr><td><strong>${esc(r.c.name)}</strong></td><td><span class="tag${r.st==='Still adding'?'':' p'}">${r.st}</span></td><td>${esc(nice(r.cut))}</td><td class="${daysTo(r.due)<=5?'due-soon':''}">${esc(nice(r.due))}</td><td>${catTxt(r.l)||'—'}</td><td class="num">${peso(r.a)}</td></tr>`).join('')}</tbody></table><p class="k" style="margin:0">${soon?`Due soon: ${peso(soon)} · `:''}Next bills so far: ${peso(nxt)} · Total ahead: ${peso(soon+nxt)}</p>`}
+  const fq=$('#fq');if(fq.card.dataset.touched!=='1'){const bb=cardGuide().find(x=>x.st!=='stop');if(bb)fq.card.value=bb.c.id}
+
   if(S.cards.length)$('#guide').innerHTML=`<h2 style="margin:0">Which card to use today</h2>`+(best?`<p class="big">${esc(best.c.name)}</p><p style="margin:0">Purchases today go on the bill due <strong>${esc(nice(best.due))}</strong>, so you have ${best.dd} days to pay.${best.room!=null?` ${peso(best.room)} left before your limit on this card.`:best.avail!=null?` ${peso(best.avail)} of credit available.`:''}</p>`:`<p class="k" style="margin:0">All cards are at your limits. Use cash or debit until a bill closes.</p>`)+
     gd.map(g=>{const isB=best&&g.c.id===best.c.id,lab=isB?'Use this one':gL[g.st];return `<div class="bar${g.st==='stop'?' over':''}"><span><strong>${esc(g.c.name)}</strong> <span class="tag${isB?' j':g.st!=='ok'?' p':''}">${lab}</span></span><span class="v">${g.cap?`${peso(g.cyc)} of ${peso(g.cap)}`:`${peso(g.cyc)} on this bill`}</span><span class="t"><i style="width:${g.cap?Math.min(100,g.cyc/g.cap*100):0}%"></i></span><span class="note" style="grid-column:1/-1">Closes ${esc(nice(g.cut))}${g.dc>=0?` (in ${g.dc} day${g.dc===1?'':'s'})`:''} · due ${esc(nice(g.due))}${g.dc>=0&&g.dc<=3?' · right after the cut-off it becomes the best card to use':''}</span></div>`}).join('')+
     `<p class="note" style="margin:0">Bills building up for next month: ${peso(sum(gd,g=>g.cyc))}${gd.some(g=>g.cap)?` of ${peso(sum(gd,g=>g.cap))} in limits you set`:''}.${gd.every(g=>g.cap)?'':' Set “Our monthly limit” on each card (Edit card) so the guide knows when to switch.'} The best card is the one whose cut-off just passed: you get the longest time before you have to pay.</p>`;
@@ -501,22 +568,30 @@ function render(){
     const lastK=shiftM(s.open,-1),lastA=stmtAmt(c,lastK);
     return `<div class="cc"><h3>${esc(c.name)} <span class="tag${c.who==='joint'?' j':''}">${esc(who(c.who))}</span></h3>
     <p class="note" style="margin:0">Cut-off every ${esc(num(c.cut))}${['th','st','nd','rd'][num(c.cut)%10>3||[11,12,13].includes(num(c.cut))?0:num(c.cut)%10]}, due on the ${esc(num(c.due))}${['th','st','nd','rd'][num(c.due)%10>3||[11,12,13].includes(num(c.due))?0:num(c.due)%10]}</p>
-    ${s.unpaid.length?s.unpaid.map(u=>{const dd=daysTo(u.due);return `<div class="prow"><span><strong>${esc(mName(u.K))} statement</strong> · ${peso(u.a)}${u.rem<u.a?`, ${peso(u.rem)} left`:''}<br><span class="${dd<=5?'due-soon':'note'}">Due ${esc(nice(u.due))} · ${dd<0?`${-dd} days overdue`:dd===0?'today':`in ${dd} day${dd>1?'s':''}`}</span></span><input type="number" min="0.01" step="0.01" value="${u.rem}" aria-label="Payment amount"><select aria-label="Paid from">${fo.replace(`value="${c.who}"`,`value="${c.who}" selected`)}</select><button class="primary" data-pay="${esc(c.id)}|${u.K}"${readOnly?' disabled':''}>Pay</button></div>`}).join(''):`<p class="k" style="margin:0">${lastA?`${esc(mName(lastK))} statement of ${peso(lastA)} is paid in full.`:'No bill due right now.'}</p>`}
+    ${s.unpaid.length?s.unpaid.map(u=>{const dd=daysTo(u.due);return `<div class="prow"><span><strong>${esc(mName(u.K))} statement</strong> · ${peso(u.a)}${u.rem<u.a?`, ${peso(u.rem)} left`:''}<br><span class="${dd<=5?'due-soon':'note'}">Due ${esc(nice(u.due))} · ${dd<0?`${-dd} days overdue`:dd===0?'today':`in ${dd} day${dd>1?'s':''}`}</span></span><input type="number" min="0.01" step="0.01" value="${u.rem}" aria-label="Payment amount"><select aria-label="Paid from">${fo.replace(`value="${c.who}"`,`value="${c.who}" selected`)}</select>${S.accts.length?`<select aria-label="From which account"><option value="">Account (optional)</option>${S.accts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select>`:''}<button class="primary" data-pay="${esc(c.id)}|${u.K}"${readOnly?' disabled':''}>Pay</button></div>`}).join(''):`<p class="k" style="margin:0">${lastA?`${esc(mName(lastK))} statement of ${peso(lastA)} is paid in full.`:'No bill due right now.'}</p>`}
     <div><p class="note" style="margin:0">Current cycle, closes ${esc(nice(closeD(c,s.open)))}, due ${esc(nice(dueD(c,s.open)))}</p><p class="big">${peso(s.oa)}</p></div>
     ${num(c.limit)?`<div class="bar"><span>Credit used</span><span class="v">${peso(s.used)} of ${peso(c.limit)} · ${peso(num(c.limit)-s.used)} available</span><span class="t"><i style="width:${Math.min(100,s.used/num(c.limit)*100)}%"></i></span></div>`:''}
     ${ins.length?`<div><strong>Installments</strong><ul class="mini">${ins.map(i=>{const k=Math.min(num(i.months),Math.max(0,mdiff(i.start,s.open)+1));return `<li><span>${esc(i.name)} · ${peso(instMo(i))}/mo · ${k} of ${esc(num(i.months))} billed</span><span>${peso(instMo(i)*(num(i.months)-k))} left <button class="link" data-del="inst:${esc(i.id)}">Delete</button></span></li>`}).join('')}</ul></div>`:''}
     ${pays.length?`<div><strong>Recent payments</strong><ul class="mini">${pays.map(p=>`<li><span>${esc(nice(p.date))} · ${esc(mName(p.stmt,1))} bill · ${p.from==='joint'?'joint pot':esc(who(p.from))}</span><span>${peso(p.amount)} <button class="link" data-del="tx:${esc(p.id)}">Undo</button></span></li>`).join('')}</ul></div>`:''}
+    ${(()=>{const l=S.tx.filter(t=>t.kind==='expense'&&t.card===c.id&&t.date&&stmtOf(c,t.date)===s.open).sort((a,b)=>b.date.localeCompare(a.date));return l.length?`<details><summary>${l.length} purchase${l.length>1?'s':''} on the current bill</summary><ul class="mini">${l.map(t=>`<li><span>${esc(nice(t.date))} · ${esc(t.note||t.cat)} <small class="note">${esc(t.cat)}</small></span><span>${peso(t.amount)}</span></li>`).join('')}</ul></details>`:''})()}
     <div class="row"><button class="link" data-cedit="${esc(c.id)}">Edit card</button><button class="link" data-del="cards:${esc(c.id)}">Remove card</button></div></div>`}).join(''):`<p class="empty">No cards yet. Add your card with its cut-off and due day. Then pick it under “Paid with” when you log groceries, and the bill builds up here.</p>`;
   /* owed */
   const ogr={};for(const o of S.owed.filter(o=>oRem(o)>0))(ogr[o.name]=ogr[o.name]||[]).push(o);
   const settled=S.owed.filter(o=>!(oRem(o)>0)).sort((a,b)=>b.date.localeCompare(a.date));
-  $('#ostats').innerHTML=dlh([['Owed to you now',peso(owedLeft),`${owedN} ${owedN===1?'person':'people'}`],[`Paid back in ${mName(month,1)}`,peso(sum(S.tx.filter(t=>t.src==='repay'&&inM(t,month)),incPHP)),'counts as money in'],[`Lent in ${mName(month,1)}`,peso(sum(S.owed.filter(o=>inM(o,month)),o=>o.amount)),'']]);
-  $('#ol').innerHTML=(Object.entries(ogr).sort((a,b)=>sum(b[1],oRem)-sum(a[1],oRem)).map(([n,l])=>`<div class="cc"><h3>${esc(n)}<span class="v" style="margin-left:auto">${peso(sum(l,oRem))} owed</span></h3>${l.sort((a,b)=>a.date.localeCompare(b.date)).map(o=>`<div class="prow"><span><strong>${peso(oRem(o))}</strong>${num(o.back)?` of ${peso(o.amount)}`:''} · lent ${esc(nice(o.date))} by ${esc(who(o.who))}${o.note?` · ${esc(o.note)}`:''}</span><input type="number" min="0.01" step="0.01" placeholder="${oRem(o)}" aria-label="Amount paid back" data-backin="${esc(o.id)}"><button class="primary" data-back="${esc(o.id)}"${readOnly?' disabled':''}>Paid back</button><button class="link" data-odel="${esc(o.id)}">Delete</button></div>`).join('')}</div>`).join('')||'<p class="empty">Nobody owes you anything right now. When someone borrows money, add it here.</p>')+
+  $('#ostats').innerHTML=dlh([['Owed to you now',peso(owedLeft),`${owedN} ${owedN===1?'person':'people'}`],['Due to you now',peso(sum(S.owed,oDue)),'from installment plans'],[`Paid back in ${mName(month,1)}`,peso(sum(S.tx.filter(t=>t.src==='repay'&&inM(t,month)),incPHP)),'counts as money in'],[`Lent in ${mName(month,1)}`,peso(sum(S.owed.filter(o=>inM(o,month)),o=>o.amount)),'']]);
+  $('#ol').innerHTML=(Object.entries(ogr).sort((a,b)=>sum(b[1],oRem)-sum(a[1],oRem)).map(([n,l])=>`<div class="cc"><h3>${esc(n)}<span class="v" style="margin-left:auto">${peso(sum(l,oRem))} owed</span></h3>${l.sort((a,b)=>a.date.localeCompare(b.date)).map(o=>{const p=oPlan(o),du=oDue(o),mo=p?oMo(o):0,pc=p?Math.min(num(p.months),Math.floor(num(o.back)/mo+0.001)):0;return `<div class="prow"><span>${o.note?`<strong>${esc(o.note)}</strong> · `:''}<strong>${peso(oRem(o))}</strong> left${num(o.back)?` of ${peso(o.amount)}`:''} · ${esc(nice(o.date))}, lent by ${esc(who(o.who))}${o.iid?' · on our card':''}${p?`<br><span class="note">${peso(mo)} a month for ${esc(num(p.months))} months · ${pc} of ${esc(num(p.months))} paid</span> <span class="${du>mo+0.009?'due-soon':''}">${du>mo+0.009?`· behind, ${peso(du)} due now`:du>0?`· ${peso(du)} due this month`:'· up to date'}</span>`:''}</span><input type="number" min="0.01" step="0.01" placeholder="${du||oRem(o)}" aria-label="Amount paid back" data-backin="${esc(o.id)}"><button class="primary" data-back="${esc(o.id)}"${readOnly?' disabled':''}>Paid back</button><button class="link" data-odel="${esc(o.id)}">Delete</button></div>`}).join('')}</div>`).join('')||'<p class="empty">Nobody owes you anything right now. When someone borrows money, add it here.</p>')+
     (settled.length?`<details><summary>Settled (${settled.length})</summary><ul class="mini">${settled.map(o=>`<li><span>${esc(o.name)} · ${peso(o.amount)} · lent ${esc(nice(o.date))}</span><button class="link" data-odel="${esc(o.id)}">Delete</button></li>`).join('')}</ul></details>`:'');
+  /* money */
+  const liq=sum(S.accts.filter(a=>a.type!=='fund'),bal),fun=sum(S.accts.filter(a=>a.type==='fund'),bal),mv=S.tx.filter(t=>t.kind==='move'&&inM(t,month));
+  $('#mstats').innerHTML=dlh([['Banks, e-wallets & cash',peso(liq),`${S.accts.filter(a=>a.type!=='fund').length} accounts`],['Funds',peso(fun),'money set aside'],['Everything together',peso(liq+fun),''],[`Withdrawn in ${mName(month,1)}`,peso(sum(mv.filter(t=>t.mt==='withdraw'),t=>t.amount)),`${peso(sum(mv.filter(t=>t.mt==='out'),t=>t.amount))} sent out`]]);
+  $('#al').innerHTML=S.accts.length?S.accts.slice().sort((a,b)=>(a.type==='fund')-(b.type==='fund')||(a.name||'').localeCompare(b.name||'')).map(a=>{const b=bal(a),r=acctRows(a).slice(0,6),t=num(a.target);
+    return `<div class="cc"><h3>${esc(a.name)} <span class="tag${a.type==='fund'?' j':''}">${esc(ATYPE[a.type]||'Account')}</span> <span class="tag">${esc(who(a.who))}</span></h3><p class="big">${peso(b)}</p>${t?`<div class="bar"><span>${Math.round(Math.min(100,b/t*100))}% of ${peso(t)}</span><span class="v">${b>=t?'Reached':peso(t-b)+' to go'}</span><span class="t"><i style="width:${Math.min(100,Math.max(0,b/t*100))}%"></i></span></div>`:''}
+    ${r.length?`<ul class="mini">${r.map(x=>`<li><span>${esc(nice(x.t.date))} · ${esc(x.l)}</span><span>${x.d>=0?'+':'−'}${peso(Math.abs(x.d))}${x.t.kind==='move'?` <button class="link" data-del="tx:${esc(x.t.id)}">Undo</button>`:''}</span></li>`).join('')}</ul>`:'<p class="note" style="margin:0">No activity since you added it.</p>'}
+    <div class="row"><button class="link" data-aedit="${esc(a.id)}">Edit or correct balance</button><button class="link" data-del="accts:${esc(a.id)}">Remove</button></div></div>`}).join(''):'<p class="empty">Add each bank account, e-wallet and fund with its balance today. From then on, balances update as you log withdrawals, transfers, debit purchases and income.</p>';
   /* goals */
-  $('#gl').innerHTML=S.goals.length?S.goals.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(g=>{const t=num(g.target),s=num(g.saved),p=t?Math.min(100,s/t*100):0;
+  $('#gl').innerHTML=S.goals.length?S.goals.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(g=>{const ga=g.acct&&acct(g.acct),t=num(g.target),s=ga?bal(ga):num(g.saved),p=t?Math.min(100,s/t*100):0;
     let pace='';if(g.due&&s<t){const[y,m]=g.due.split('-').map(Number),mo=(y-d0.getFullYear())*12+(m-1-d0.getMonth());pace=mo>0?`${peso((t-s)/mo)} a month to reach it by ${esc(g.due)}`:`Due ${esc(g.due)}`}
-    return `<div class="goal"><span class="tag${g.who==='joint'?' j':''}" style="justify-self:start">${esc(who(g.who))}</span><h3>${esc(g.name)}</h3><p class="big">${peso(s)}</p><div class="bar"><span>${Math.round(p)}% of ${peso(t)}</span><span class="v">${s>=t?'Reached':peso(t-s)+' to go'}</span><span class="t"><i style="width:${p}%"></i></span></div>${pace?`<p class="note" style="margin:0">${pace}</p>`:''}<div class="row"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="₱ amount" aria-label="Amount for ${esc(g.name)}" data-amt="${esc(g.id)}"><button data-dep="${esc(g.id)}"${readOnly?' disabled':''}>Add</button><button data-wd="${esc(g.id)}"${readOnly?' disabled':''}>Take out</button></div><button class="link" style="justify-self:start" data-del="goals:${esc(g.id)}">Delete goal</button></div>`}).join(''):`<p class="empty">No goals yet. An emergency fund of 3–6 months of joint spending is a good first one for freelancers.</p>`;
+    return `<div class="goal"><span class="tag${g.who==='joint'?' j':''}" style="justify-self:start">${esc(who(g.who))}</span><h3>${esc(g.name)}</h3><p class="big">${peso(s)}</p><div class="bar"><span>${Math.round(p)}% of ${peso(t)}</span><span class="v">${s>=t?'Reached':peso(t-s)+' to go'}</span><span class="t"><i style="width:${p}%"></i></span></div>${pace?`<p class="note" style="margin:0">${pace}</p>`:''}${ga?`<p class="note" style="margin:0">Kept in ${esc(ga.name)}. Move money there under Banks &amp; funds.</p>`:`<div class="row"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="₱ amount" aria-label="Amount for ${esc(g.name)}" data-amt="${esc(g.id)}"><button data-dep="${esc(g.id)}"${readOnly?' disabled':''}>Add</button><button data-wd="${esc(g.id)}"${readOnly?' disabled':''}>Take out</button></div>`}<button class="link" style="justify-self:start" data-del="goals:${esc(g.id)}">Delete goal</button></div>`}).join(''):`<p class="empty">No goals yet. An emergency fund of 3–6 months of joint spending is a good first one for freelancers.</p>`;
 }
 function drawChart(){const s=$('#chart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
   const ms=[...Array(6)].map((_,i)=>shiftM(month,i-5)),data=ms.map(m=>({m,i:sum(paid(m),incPHP),e:sum(exps(m))}));
@@ -553,10 +628,10 @@ fi.addEventListener('input',updEst);fi.addEventListener('change',updEst);
 function resetForm(f,label){f.reset();if(f===fi){fi.fee.value=num(S.cfg.fees[fi.plat.value]);setTimeout(updEst)}f.date&&(f.date.value=defDate());const c=f.querySelector('.cancel');if(c)c.hidden=true;f.querySelector('.primary').textContent=label;edit=null;f.querySelector('h2').textContent=f.id==='fx'?'Add an expense':'Log income'}
 const defDate=()=>month===today.slice(0,7)?today:month+'-01';
 $('#fx').onsubmit=async e=>{e.preventDefault();const f=e.target,id=edit&&edit.f==='fx'?edit.id:uid();
-  if(await put('tx',{id,kind:'expense',amount:amt(f.amount.value),cat:f.cat.value,who:f.who.value,card:f.card.value,date:f.date.value,note:f.note.value.trim()})){const was=!!edit;resetForm(f,'Add expense');toast(was?'Expense updated.':'Expense added.');f.amount.focus()}};
+  if(await put('tx',{id,kind:'expense',amount:amt(f.amount.value),cat:f.cat.value,who:f.who.value,card:f.card.value.startsWith('a:')?'':f.card.value,acct:f.card.value.startsWith('a:')?f.card.value.slice(2):'',date:f.date.value,note:f.note.value.trim()})){const was=!!edit;resetForm(f,'Add expense');toast(was?'Expense updated.':'Expense added.');f.amount.focus()}};
 $('#fi').onsubmit=async e=>{e.preventDefault();const f=e.target,id=edit&&edit.f==='fi'?edit.id:uid();
   const src=f.src.value,cur=src?'PHP':f.cur.value,php=!src&&f.status.value==='paid'&&cur!=='PHP'&&f.php.value!==''?amt(f.php.value):null;
-  const rec=src?{id,kind:'income',src,amount:amt(f.amount.value),cur:'PHP',fee:0,php:null,who:f.who.value,client:f.client.value.trim(),date:f.date.value,status:'paid'}:{id,kind:'income',amount:amt(f.amount.value),cur,plat:f.plat.value,fee:num(f.fee.value),via:f.via.value,php,who:f.who.value,client:f.client.value.trim(),date:f.date.value,status:f.status.value};
+  const rec=src?{id,acct:f.acct.value,kind:'income',src,amount:amt(f.amount.value),cur:'PHP',fee:0,php:null,who:f.who.value,client:f.client.value.trim(),date:f.date.value,status:'paid'}:{id,acct:f.acct.value,kind:'income',amount:amt(f.amount.value),cur,plat:f.plat.value,fee:num(f.fee.value),via:f.via.value,php,who:f.who.value,client:f.client.value.trim(),date:f.date.value,status:f.status.value};
   const old=S.tx.find(x=>x.id===id);if(old&&old.owed)rec.owed=old.owed;
   if(await put('tx',rec)){const was=!!edit;resetForm(f,'Save income');toast(was?'Income updated.':'Income saved.')}};
 $('#fp').onsubmit=async e=>{e.preventDefault();const f=e.target;
@@ -565,39 +640,65 @@ const fc=$('#fc'),resetFc=()=>{fc.reset();edit=null;fc.querySelector('.primary')
 fc.querySelector('.cancel').onclick=resetFc;
 fc.onsubmit=async e=>{e.preventDefault();const f=e.target,was=edit&&edit.f==='fc',id=was?edit.id:uid();
   if(await put('cards',{id,name:f.name.value.trim(),who:f.who.value,cut:Math.round(num(f.cut.value)),due:Math.round(num(f.due.value)),limit:amt(f.limit.value),cap:amt(f.cap.value)})){resetFc();toast(was?'Card updated.':'Card added.')}};
-$('#fo').onsubmit=async e=>{e.preventDefault();const f=e.target,id=uid(),amount=amt(f.amount.value),name=f.name.value.trim();
-  const o={id,name,amount,who:f.who.value,date:f.date.value,note:f.note.value.trim(),back:0};if(f.out.checked)o.xid='x'+id;
-  if(await put('owed',o)){if(o.xid)await put('tx',{id:o.xid,kind:'expense',amount,cat:'Lent to others',who:o.who,card:'',date:o.date,note:`Lent to ${name}`});f.reset();f.date.value=defDate();f.out.checked=true;toast(`Added: ${name} owes you ${peso(amount)}.`)}};
+const fo=$('#fo');
+function updO(){const pay=fo.pay.value,pl=fo.plan.value==='monthly'||pay==='card';$('#ocardl').hidden=pay!=='card';$('#oplan').hidden=!pl;
+  const a=num(fo.amount.value),m=num(fo.months.value),nm=fo.name.value.trim()||'they';
+  $('#onote').textContent=(pl&&a&&m?`${peso(a/m)} a month from ${nm}. `:'')+(pay==='card'?'The card installment is added for you: each month it counts as your spending, and their payment counts as money in, so it evens out.':pay==='now'?'It counts as money out this month. Repayments count as money in when they arrive.':'It won’t change any month’s budget. Repayments count as money in when they arrive.')}
+fo.addEventListener('input',updO);fo.addEventListener('change',updO);
+fo.onsubmit=async e=>{e.preventDefault();const f=fo,id=uid(),amount=amt(f.amount.value),name=f.name.value.trim(),pay=f.pay.value,months=Math.max(1,Math.round(num(f.months.value))),start=f.start.value||today.slice(0,7);
+  if(pay==='card'&&!f.card.value)return toast('Add a credit card first.');
+  const o={id,name,amount,who:f.who.value,date:f.date.value,note:f.note.value.trim(),back:0};
+  if(f.plan.value==='monthly'||pay==='card')o.plan={months,start};if(pay==='now')o.xid='x'+id;if(pay==='card')o.iid='i'+id;
+  if(await put('owed',o)){
+    if(o.xid)await put('tx',{id:o.xid,kind:'expense',amount,cat:'Lent to others',who:o.who,card:'',date:o.date,note:`Lent to ${name}`});
+    if(o.iid){const c=card(f.card.value);await put('inst',{id:o.iid,name:`${o.note||'Purchase'} for ${name}`,total:amount,months,card:c.id,who:o.who,cat:'Lent to others',start:stmtOf(c,o.date)})}
+    f.reset();f.date.value=defDate();f.start.value=today.slice(0,7);updO();toast(`Added: ${name} owes you ${peso(amount)}.`)}};
 $('#fn').onsubmit=async e=>{e.preventDefault();const f=e.target;if(!f.card.value)return toast('Add a credit card first.');
   if(await put('inst',{id:uid(),name:f.name.value.trim(),total:amt(f.total.value),months:Math.round(num(f.months.value)),card:f.card.value,who:f.who.value,cat:f.cat.value,start:f.start.value})){f.reset();f.start.value=today.slice(0,7);nm();toast('Installment added.')}};
 const nm=()=>{const f=$('#fn'),t=num(f.total.value),m=num(f.months.value);$('#nmonthly').textContent=t&&m?`${peso(t/m)} a month for ${m} months. If there’s interest, enter the total you’ll actually pay.`:'0% installment: monthly = total ÷ months. If there’s interest, enter the total you’ll actually pay.'};
 $('#fn').oninput=nm;$('#fn').start.value=today.slice(0,7);
+const fm=$('#fm'),updM=()=>{const t=fm.mt.value;$('#mfroml').hidden=t==='deposit';$('#mtol').hidden=!(t==='transfer'||t==='deposit')};fm.mt.onchange=updM;
+fm.onsubmit=async e=>{e.preventDefault();if(!S.accts.length)return toast('Add a bank, e-wallet or fund first.');const t=fm.mt.value,from=t==='deposit'?'':fm.from.value,to=t==='transfer'||t==='deposit'?fm.to.value:'';
+  if(t==='transfer'&&from===to)return toast('Pick two different accounts.');
+  if(await put('tx',{id:uid(),kind:'move',mt:t,from,to,amount:amt(fm.amount.value),date:fm.date.value,note:fm.note.value.trim()})){fm.amount.value='';fm.note.value='';toast('Saved.')}};
+const fa=$('#fa'),resetFa=()=>{fa.reset();edit=null;fa.querySelector('.primary').textContent='Add';fa.querySelector('.cancel').hidden=true;$('#fah').textContent='Add a bank, e-wallet or fund'};
+fa.querySelector('.cancel').onclick=resetFa;
+fa.onsubmit=async e=>{e.preventDefault();const was=edit&&edit.f==='fa',old=was&&acct(edit.id),nb=amt(fa.bal.value);
+  const a={...(old||{id:uid(),open:nb,since:today}),name:fa.name.value.trim(),type:fa.type.value,who:fa.who.value,target:amt(fa.target.value)};
+  if(await put('accts',a)){if(old){const d=Math.round((nb-bal(a))*100)/100;if(d)await put('tx',{id:uid(),kind:'move',mt:'adjust',from:d<0?a.id:'',to:d>0?a.id:'',amount:Math.abs(d),date:today,note:'Balance corrected'})}
+    resetFa();toast(was?'Account updated.':'Account added.')}};
+const fqf=$('#fq');fqf.card.onchange=()=>{fqf.card.dataset.touched='1'};
+fqf.onsubmit=async e=>{e.preventDefault();const f=fqf;if(!f.card.value)return toast('Add a credit card first.');
+  if(await put('tx',{id:uid(),kind:'expense',amount:amt(f.amount.value),cat:f.cat.value,who:f.who.value,card:f.card.value,acct:'',date:f.date.value,note:f.note.value.trim()})){const cn=(card(f.card.value)||{}).name;f.amount.value='';f.note.value='';f.card.dataset.touched='';toast(`Added to ${cn}.`);render()}};
 $('#fg').onsubmit=async e=>{e.preventDefault();const f=e.target;
-  if(await put('goals',{id:uid(),name:f.name.value.trim(),target:amt(f.target.value),saved:amt(f.saved.value),who:f.who.value,due:f.due.value})){f.reset();toast('Goal created.')}};
+  if(await put('goals',{id:uid(),name:f.name.value.trim(),target:amt(f.target.value),saved:amt(f.saved.value),who:f.who.value,due:f.due.value,acct:f.acct.value})){f.reset();toast('Goal created.')}};
 for(const f of $$('#fx,#fi'))f.querySelector('.cancel').onclick=()=>resetForm(f,f.id==='fx'?'Add expense':'Save income');
 
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.del){const[col,id]=d.del.split(':');remove(col,id,{goals:'Goal',cards:'Card',inst:'Installment',owed:'Loan'}[col]||'Entry')}
+  if(d.del){const[col,id]=d.del.split(':');remove(col,id,{goals:'Goal',cards:'Card',inst:'Installment',owed:'Loan',accts:'Account'}[col]||'Entry')}
   else if(d.edit){const t=S.tx.find(x=>x.id===d.edit);if(!t)return;const f=t.kind==='expense'?$('#fx'):$('#fi');edit={f:f.id,id:t.id};
-    for(const k of['amount','cat','who','card','date','note','client','status','via','php','src'])if(f[k])f[k].value=t[k]??'';
+    for(const k of['amount','cat','who','card','date','note','client','status','via','php','src','acct'])if(f[k])f[k].value=t[k]??'';
+    if(f.id==='fx')f.card.value=t.acct?'a:'+t.acct:(t.card||'');
     if(f===fi){fi.cur.value=curOf(t);fi.plat.value=t.plat||'Direct client';fi.fee.value=num(t.fee);if(!t.via)fi.via.selectedIndex=3;updEst()}
     f.querySelector('h2').textContent='Edit entry';f.querySelector('.primary').textContent='Save changes';f.querySelector('.cancel').hidden=false;f.amount.focus()}
   else if(d.paid){const t=S.tx.find(x=>x.id===d.paid);if(!t)return;const php=curOf(t)==='PHP';
     if(await put('tx',{...t,status:php?'paid':'held',invoiced:t.date,date:today}))toast(php?`Marked paid today. ${peso(taxOf(t))} goes to the tax set-aside.`:'Moved to “Waiting to withdraw”. Mark it withdrawn when it’s in pesos.')}
   else if(d.conv){const t=S.tx.find(x=>x.id===d.conv),i=$(`[data-phpin="${CSS.escape(d.conv)}"]`);if(!t)return;const v=i.value===''?Math.round(incPHP(t)*100)/100:amt(i.value);
     if(await put('tx',{...t,status:'paid',php:v,paidOn:t.date,date:today}))toast(`${peso(v)} received at ₱${(v/netCur(t)).toFixed(2)} per ${curOf(t)}. ${peso(v/netCur(t)*num(t.amount)*num(S.cfg.tax)/100)} goes to the tax set-aside.`)}
+  else if(d.aedit){const a=acct(d.aedit);if(!a)return;edit={f:'fa',id:a.id};fa.name.value=a.name;fa.type.value=a.type;fa.who.value=a.who;fa.bal.value=bal(a);fa.target.value=num(a.target)||'';
+    fa.querySelector('.primary').textContent='Save';fa.querySelector('.cancel').hidden=false;$('#fah').textContent='Edit account';fa.name.focus()}
   else if(d.cedit){const c=card(d.cedit);if(!c)return;edit={f:'fc',id:c.id};for(const k of['name','who','cut','due','limit','cap'])fc[k].value=c[k]??'';
     fc.querySelector('.primary').textContent='Save card';fc.querySelector('.cancel').hidden=false;$('#fch').textContent='Edit card';fc.name.focus()}
-  else if(d.back){const o=S.owed.find(x=>x.id===d.back),i=$(`[data-backin="${CSS.escape(d.back)}"]`);if(!o)return;const v=i.value===''?oRem(o):Math.min(oRem(o),amt(i.value));if(!(v>0))return;
+  else if(d.back){const o=S.owed.find(x=>x.id===d.back),i=$(`[data-backin="${CSS.escape(d.back)}"]`);if(!o)return;const v=i.value===''?(oDue(o)||oRem(o)):Math.min(oRem(o),amt(i.value));if(!(v>0))return;
     if(await put('owed',{...o,back:amt(num(o.back)+v)})){await put('tx',{id:uid(),kind:'income',src:'repay',amount:v,cur:'PHP',fee:0,php:null,who:o.who==='b'?'b':'a',client:o.name,date:today,status:'paid',owed:o.id});toast(`${peso(v)} paid back by ${o.name}. It counts as money in this month.`)}}
-  else if(d.odel){const o=S.owed.find(x=>x.id===d.odel);if(!o)return;const x=o.xid&&S.tx.find(t=>t.id===o.xid);
-    if(await del('owed',o.id)){if(x)await del('tx',x.id);toast('Loan deleted.',async()=>{await put('owed',o);if(x)await put('tx',x)})}}
-  else if(d.pay){const[cid,K]=d.pay.split('|'),row=b.closest('.prow'),v=amt(row.querySelector('input').value),from=row.querySelector('select').value;if(!v)return;
-    if(await put('tx',{id:uid(),kind:'cardpay',card:cid,stmt:K,amount:v,from,date:today}))toast(`Paid ${peso(v)}${from==='joint'?' from the joint pot':''}.`)}
+  else if(d.odel){const o=S.owed.find(x=>x.id===d.odel);if(!o)return;const x=o.xid&&S.tx.find(t=>t.id===o.xid),ii=o.iid&&S.inst.find(t=>t.id===o.iid);
+    if(await del('owed',o.id)){if(x)await del('tx',x.id);if(ii)await del('inst',ii.id);toast('Loan deleted.',async()=>{await put('owed',o);if(x)await put('tx',x);if(ii)await put('inst',ii)})}}
+  else if(d.pay){const[cid,K]=d.pay.split('|'),row=b.closest('.prow'),v=amt(row.querySelector('input').value),from=row.querySelector('select').value,ac=row.querySelectorAll('select')[1];if(!v)return;
+    if(await put('tx',{id:uid(),kind:'cardpay',card:cid,stmt:K,amount:v,from,acct:ac?ac.value:'',date:today}))toast(`Paid ${peso(v)}${from==='joint'?' from the joint pot':''}.`)}
   else if(d.dep||d.wd){const id=d.dep||d.wd,g=S.goals.find(x=>x.id===id),i=$(`[data-amt="${CSS.escape(id)}"]`),v=amt(i.value);if(!g||!v)return i.focus();
     if(await put('goals',{...g,saved:Math.max(0,amt(num(g.saved)+(d.dep?v:-v)))}))i.value=''}
   else if('rmcat' in d)b.closest('tr').remove()});
-$('#bcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'our-money',v:1,tx:S.tx,goals:S.goals,cards:S.cards,inst:S.inst,owed:S.owed,cfg:S.cfg}));toast('All data copied. Paste it somewhere safe, or into Import on your website.')}catch(e){toast('Copy was blocked by the browser.')}};
+$('#bcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'our-money',v:1,tx:S.tx,goals:S.goals,cards:S.cards,inst:S.inst,owed:S.owed,accts:S.accts,cfg:S.cfg}));toast('All data copied. Paste it somewhere safe, or into Import on your website.')}catch(e){toast('Copy was blocked by the browser.')}};
 function ghInfo(){$('#ghinfo').textContent=gh?`Connected to ${gh.repo}. Every change is saved to data.json in that repository, so its history doubles as a backup.`:'Not syncing: this budget is saved in this browser only.';
   $('#ghbtns').innerHTML=gh?'<button type="button" id="ghnow">Sync now</button><button type="button" id="ghoff">Disconnect this device</button>':'<button type="button" id="ghon" class="primary">Connect to GitHub</button>'}
 let offArm=0,impArm=0;
@@ -611,17 +712,18 @@ $('#bimp').onclick=()=>{let d;try{d=JSON.parse($('#bin').value)}catch(e){return 
   if(Date.now()-impArm>5000){impArm=Date.now();return toast(`Import ${d.tx.length} entries, ${(d.goals||[]).length} goals and ${(d.cards||[]).length} cards, replacing everything here? Click Import again to confirm.`)}
   impArm=0;change({t:'all',v:d});$('#bin').value='';toast('Imported.')};
 $('#xq').oninput=render;$('#xf').onchange=render;
-$('#xcsv').onclick=async()=>{const rows=exps(month).map(t=>[t.date,t.note||'',t.cat,who(t.who),t.card?(card(t.card)||{name:''}).name:'Cash',t.amount].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+$('#xcsv').onclick=async()=>{const rows=exps(month).map(t=>[t.date,t.note||'',t.cat,who(t.who),paidWith(t),t.amount].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
   try{await navigator.clipboard.writeText(['Date,Note,Category,Whose,Paid with,Amount',...rows].join('\n'));toast('Copied. Paste into Sheets or Excel.')}catch(e){toast('Copy was blocked by the browser.')}};
 
 /* month + routing */
-function setMonth(k){month=shiftM(month,k);for(const f of $$('#fx,#fi,#fp,#fo'))if(!edit)f.date.value=defDate();render()}
+function setMonth(k){month=shiftM(month,k);for(const f of $$('#fx,#fi,#fp,#fo,#fm,#fq'))if(!edit)f.date.value=defDate();render()}
 $('#prev').onclick=()=>setMonth(-1);$('#next').onclick=()=>setMonth(1);
-const views=['overview','expenses','cards','income','owed','pot','goals','setup'];
+const views=['overview','expenses','cards','money','income','owed','pot','goals','setup'];
 function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
   for(const x of views)$('#v-'+x).hidden=x!==v;for(const a of $$('#tabs a'))a.toggleAttribute('aria-current',a.hash==='#'+v);drawChart()}
 addEventListener('hashchange',route);
-for(const f of $$('#fx,#fi,#fp,#fo'))f.date.value=today;
+for(const f of $$('#fx,#fi,#fp,#fo,#fm,#fq'))f.date.value=today;
+fo.start.value=today.slice(0,7);updO();
 fillSetup();route();render();fi.fee.value=num(S.cfg.fees[fi.plat.value]);updEst();
 
 let saved=null;try{saved=JSON.parse(localStorage.getItem(GK)||'null')}catch(e){}
