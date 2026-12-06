@@ -131,7 +131,7 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
   <a href="#overview">Overview</a><a href="#expenses">Expenses</a><a href="#cards">Credit cards</a><a href="#money">Banks &amp; funds</a><a href="#income">Income</a><a href="#owed">Owed to us</a><a href="#pot">Joint pot</a><a href="#goals">Savings goals</a><a href="#wish">Wishlist</a><a href="#setup">Setup</a>
 </nav>
 <div id="addmenu" class="addmenu" hidden>
-  <button data-open="fx"><i style="background:#f4b59a"></i>Expense</button><button data-open="fb"><i style="background:#c9b8e8"></i>Bill to pay (rent, electricity…)</button><button data-open="fb" data-btype="later"><i style="background:#ff9f7a"></i>SPayLater / pay later purchase</button><button data-open="fq"><i style="background:#b9a8f5"></i>Credit card purchase</button><button data-open="fi"><i style="background:#8fd3b0"></i>Income or money in</button><button data-open="fm"><i style="background:#9cc7f0"></i>Withdraw or move money</button><button data-open="fo"><i style="background:#f2a7b8"></i>Someone borrowed money</button><button data-open="fp"><i style="background:#f3cf6d"></i>Add to the joint pot</button><button data-open="fw"><i style="background:#fde9b9;outline:1px solid #e8cf86"></i>Wishlist item</button>
+  <button data-open="fx"><i style="background:#f4b59a"></i>Expense</button><button data-open="fb"><i style="background:#c9b8e8"></i>Payment to make (rent, allowance…)</button><button data-open="fb" data-btype="later"><i style="background:#ff9f7a"></i>SPayLater / pay later purchase</button><button data-open="fq"><i style="background:#b9a8f5"></i>Credit card purchase</button><button data-open="fi"><i style="background:#8fd3b0"></i>Income or money in</button><button data-open="fm"><i style="background:#9cc7f0"></i>Withdraw or move money</button><button data-open="fo"><i style="background:#f2a7b8"></i>Someone borrowed money</button><button data-open="fp"><i style="background:#f3cf6d"></i>Add to the joint pot</button><button data-open="fw"><i style="background:#fde9b9;outline:1px solid #e8cf86"></i>Wishlist item</button>
 </div>
 <main>
 <section id="v-overview" class="view band wrap">
@@ -152,16 +152,16 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
 </section>
 
 <section id="v-expenses" class="view band wrap" hidden>
-<div class="vh"><h2>Expenses</h2><div class="acts"><button data-open="fb" data-btype="later">+ SPayLater</button><button data-open="fb">+ Add a bill</button><button class="primary" data-open="fx">+ Add expense</button></div></div>
+<div class="vh"><h2>Expenses</h2><div class="acts"><button data-open="fb" data-btype="later">+ SPayLater</button><button data-open="fb">+ Add a payment</button><button class="primary" data-open="fx">+ Add expense</button></div></div>
   <div class="cc" id="billcard" style="margin-bottom:20px">
-    <div class="ehd"><h3 id="billh">Bills to pay</h3><p class="note" id="billsum" style="margin:0"></p></div>
+    <div class="ehd"><h3 id="billh">Payments this month</h3><p class="note" id="billsum" style="margin:0"></p></div>
     <div class="bills" id="billl"></div>
   </div>
   <form id="fb" class="form">
     <h2 id="fbh">Add something to pay</h2>
-    <label>What is it<select name="type"><option value="bill">A bill (rent, electricity, internet…)</option><option value="later">SPayLater or other pay later</option><option value="inst">An installment, not on a credit card</option></select></label>
+    <label>What is it<select name="type"><option value="bill">A payment (rent, bills, allowance, support…)</option><option value="later">SPayLater or other pay later</option><option value="inst">An installment, not on a credit card</option></select></label>
     <label id="fbprov">Pay later app<input name="prov" list="provs" maxlength="30" value="SPayLater"></label><datalist id="provs"><option>SPayLater</option><option>Lazada PayLater</option><option>GGives</option><option>Maya Easy Credit</option><option>BillEase</option><option>Atome</option><option>Home Credit</option></datalist>
-    <label><span id="fbnl">Name</span><input name="name" maxlength="60" required placeholder="e.g. Rent, Meralco, PLDT"></label>
+    <label><span id="fbnl">Name</span><input name="name" maxlength="60" required placeholder="e.g. Rent, Meralco, Lola’s allowance"></label>
     <div class="row" id="fbrepw"><label style="flex:1 1 160px">Repeats<select name="rep"><option value="monthly">Every month</option><option value="once">Just this month</option><option value="months">For a set number of months</option></select></label></div>
     <div class="row" id="fbmw"><label style="flex:1 1 110px">How many months<input name="months" type="number" min="1" max="60" value="3"></label><label style="flex:1 1 150px">First payment month<input name="start" type="month"></label></div>
     <div class="row" id="fbtw"><label style="flex:1 1 150px">Total to pay (₱)<input name="total" type="number" min="0" step="0.01" placeholder="incl. fees"></label></div>
@@ -438,7 +438,7 @@ let month=today.slice(0,7);
 const mName=(m,short)=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-PH',short?{month:'short'}:{month:'long',year:'numeric'})};
 const shiftM=(m,k)=>{const[y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1+k,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
 const sum=(a,f=x=>x.amount)=>a.reduce((s,x)=>s+num(f(x)),0);
-const DEF={mode:'income',a:'Partner A',b:'Partner B',tax:8,pot:15000,cats:[{n:'Rent & utilities',b:25000},{n:'Groceries',b:12000},{n:'Dining out',b:5000},{n:'Transport',b:4000},{n:'Internet & phone',b:3000},{n:'Health',b:3000},{n:'Fun & subscriptions',b:3000},{n:'Events & gifts',b:0},{n:'Other',b:3000}]};
+const DEF={mode:'income',a:'Partner A',b:'Partner B',tax:8,pot:15000,cats:[{n:'Rent & utilities',b:25000},{n:'Groceries',b:12000},{n:'Dining out',b:5000},{n:'Transport',b:4000},{n:'Internet & phone',b:3000},{n:'Health',b:3000},{n:'Fun & subscriptions',b:3000},{n:'Events & gifts',b:0},{n:'Family support',b:0},{n:'Other',b:3000}]};
 const RATES={USD:58,EUR:66,GBP:76,AUD:37,CAD:41,SGD:44},FEES={Upwork:10,Fiverr:20,'Direct client':0,Other:0};
 const mergeCfg=d=>({...DEF,...d,cats:Array.isArray(d.cats)?d.cats:DEF.cats,rates:{...RATES,...(d.rates||{})},fees:{...FEES,...(d.fees||{})}});
 const S={tx:[],goals:[],cards:[],inst:[],owed:[],accts:[],wish:[],bills:[],cfg:mergeCfg({})};
@@ -645,8 +645,8 @@ function render(){
    items.sort((x,y)=>x.due.localeCompare(y.due));
    const done=items.filter(x=>x.rem<=0.009),tot=sum(items,x=>x.a),pdT=sum(items,x=>Math.min(x.a,x.pd)),lfT=sum(items,x=>x.rem);
    const fo2=`<option value="joint">From joint pot</option><option value="a">Paid by ${esc(S.cfg.a)}</option><option value="b">Paid by ${esc(S.cfg.b)}</option>`,ao2=S.accts.length?`<select aria-label="From which account"><option value="">Account (optional)</option>${S.accts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select>`:'';
-   $('#billh').textContent=`Payments due in ${mName(month)}`;
-   const grp={};for(const x of items)if(x.rem>0){const g=x.kind==='card'?'Credit cards':x.b.type==='later'?(x.b.prov||'Pay later'):x.b.type==='inst'?'Installments':'Bills';grp[g]=(grp[g]||0)+x.rem}
+   $('#billh').textContent=`Payments for ${mName(month)}`;
+   const grp={};for(const x of items)if(x.rem>0){const g=x.kind==='card'?'Credit cards':x.b.type==='later'?(x.b.prov||'Pay later'):x.b.type==='inst'?'Installments':'Payments';grp[g]=(grp[g]||0)+x.rem}
    $('#billsum').innerHTML=items.length?`<b>${done.length} of ${items.length} paid</b> · ${peso(pdT)} paid · <b>${peso(lfT)}</b> still to pay${Object.keys(grp).length>1?`<br><small>${Object.entries(grp).map(([g,v])=>`${esc(g)} ${peso(v)}`).join(' · ')}</small>`:''}`:'';
    if(isNow&&lfT>0)$('#leftsub').textContent+=` · ${peso(lfT)} in payments still due this month`;
    $('#billl').innerHTML=items.length?items.map(x=>{const full=x.rem<=0.009,part=!full&&x.pd>0,pct=Math.min(100,x.pd/x.a*100);
@@ -654,7 +654,7 @@ function render(){
      const acts=x.kind==='bill'?`<button class="link" data-bedit="${esc(x.id)}">Edit</button><button class="link" data-del="bills:${esc(x.id)}">Delete</button>`:`<a class="link" href="#cards">Open card</a>`;
      const payBox=full?'':`<div class="bpay"><input type="number" min="0.01" step="0.01" placeholder="${x.rem}" data-max="${x.rem}" aria-label="Amount to pay"><input type="date" value="${isNow?today:x.due}" aria-label="Payment date">${x.kind==='card'?`<select aria-label="Paid from">${fo2.replace(`value="${x.c.who}"`,`value="${x.c.who}" selected`)}</select>${ao2}<button class="primary" data-pay="${esc(x.c.id)}|${x.K}"${readOnly?' disabled':''}>Pay</button>`:`<button class="primary" data-bpay="${esc(x.id)}"${readOnly?' disabled':''}>Pay</button>`}<button class="link" data-payall="1">All ${peso(x.rem)}</button></div>`;
      return `<div class="bill${full?' paid':part?' part':''}"><span class="bchk" aria-hidden="true">${full?'✓':part?'½':''}</span><span class="bn"><span class="btl">${full?`<s><b>${x.title}</b></s>`:`<b>${x.title}</b>`} ${x.tag}</span><small class="note">${dueTxt(x.due,full)} · ${x.sub}</small>${part?`<span class="ppbar"><i style="width:${pct}%"></i></span>`:''}${plist}</span><span class="bamt">${full?`<s class="v">${peso(x.a)}</s><span class="tag pd">Paid</span>`:`<span class="v"><b>${peso(x.rem)}</b> ${part?`left of ${peso(x.a)}`:'to pay'}</span>${part?'<span class="tag pp">Partly paid</span>':'<span class="tag">Unpaid</span>'}`}</span>${payBox}<span class="bacts">${acts}</span></div>`}).join('')
-     :`<p class="empty" style="margin:0">Nothing due in ${esc(mName(month))}. Add rent, electricity, SPayLater, installments and other things you pay, and your credit card bills show up here by themselves. Paid items get crossed out.</p>`}
+     :`<p class="empty" style="margin:0">Nothing to pay in ${esc(mName(month))} yet. Add rent, bills, allowances, SPayLater, installments and other things you pay, and your credit card bills show up here by themselves. Paid items get crossed out.</p>`}
   /* expenses */
   const q=$('#xq').value.trim().toLowerCase(),fw=$('#xf').value;
   const xl=ex.filter(t=>(!fw||t.who===fw)&&(!q||(t.note+' '+t.cat).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
@@ -825,7 +825,7 @@ fc.querySelector('.cancel').onclick=resetFc;
 const fb=$('#fb');
 function updFb(){const t=fb.type.value,rep=t==='bill'?fb.rep.value:'months',m=Math.max(1,Math.round(num(fb.months.value))||1);
   $('#fbprov').hidden=t!=='later';$('#fbrepw').hidden=t!=='bill';$('#fbmw').hidden=rep!=='months';$('#fbtw').hidden=rep!=='months';
-  $('#fbnl').textContent=t==='later'?'What you bought':t==='inst'?'What it’s for':'Name';fb.name.placeholder=t==='later'?'e.g. Earphones from Shopee':t==='inst'?'e.g. Ref from Abenson':'e.g. Rent, Meralco, PLDT';
+  $('#fbnl').textContent=t==='later'?'What you bought':t==='inst'?'What it’s for':'Name';fb.name.placeholder=t==='later'?'e.g. Earphones from Shopee':t==='inst'?'e.g. Ref from Abenson':'e.g. Rent, Meralco, Lola’s allowance';
   $('#fbal').textContent=rep==='months'?'Amount each month (₱)':'Amount (₱)';
   if(rep==='months'&&fb.total.value!==''){const v=amt(num(fb.total.value)/m);fb.amount.value=v||''}
   $('#fbnote').textContent=rep==='months'?(num(fb.amount.value)?`${m} payment${m>1?'s':''} of ${peso(num(fb.amount.value))}, ${peso(num(fb.amount.value)*m)} in all. Type the total or the monthly amount from the app.`:'Type the total or the monthly amount from the app.'):rep==='once'?'Shows only this month.':'If it changes every month, like electricity, put your best guess. You can type the real amount when you pay.';
@@ -903,7 +903,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addb
   if(d.wedit){const w=S.wish.find(x=>x.id===d.wedit);if(!w)return;edit={f:'fw',id:w.id};for(const k of['name','price','who','pri','due','link','acct','saved'])fw[k].value=w[k]??'';fw.querySelector('.primary').textContent='Save';fw.querySelector('.cancel').hidden=false;$('#fwh').textContent='Edit wishlist item';openSheet(fw);return}
   if(d.wdep||d.wwd){const id=d.wdep||d.wwd,w=S.wish.find(x=>x.id===id),i=$(`[data-wamt="${CSS.escape(id)}"]`),v=amt(i.value);if(!w||!v)return i.focus();await put('wish',{...w,saved:Math.max(0,amt(num(w.saved)+(d.wdep?v:-v)))});return}
   if(d.wbuy){const w=S.wish.find(x=>x.id===d.wbuy);if(!w)return;if(await put('wish',{...w,status:'bought',bought:today})){const f=$('#fx');resetForm(f,'Add expense');setTimeout(()=>{f.amount.value=num(w.price);f.note.value=w.name;f.date.value=today;openSheet(f)},0);toast(`Yay, ${w.name}! Log what you paid so it counts in your budget.`)}return}
-  if(d.del){const[col,id]=d.del.split(':');remove(col,id,{goals:'Goal',cards:'Card',inst:'Installment',owed:'Loan',accts:'Account',wish:'Wishlist item',bills:'Bill'}[col]||'Entry')}
+  if(d.del){const[col,id]=d.del.split(':');remove(col,id,{goals:'Goal',cards:'Card',inst:'Installment',owed:'Loan',accts:'Account',wish:'Wishlist item',bills:'Payment'}[col]||'Entry')}
   else if(d.edit){const t=S.tx.find(x=>x.id===d.edit);if(!t)return;const f=t.kind==='expense'?$('#fx'):$('#fi');edit={f:f.id,id:t.id};
     for(const k of['amount','cat','who','card','date','note','client','status','via','php','src','acct'])if(f[k])f[k].value=t[k]??'';
     if(f.id==='fx')f.card.value=t.acct?'a:'+t.acct:(t.card||'');
