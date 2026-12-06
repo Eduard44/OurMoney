@@ -90,7 +90,7 @@ th:first-child,td:first-child{padding-left:18px}th:last-child,td:last-child{padd
 .goal{background:#fff;border-radius:20px;padding:20px;display:grid;gap:10px;align-content:start;border-top:6px solid var(--mint)}
 .goal h3{font-size:19px}.goal .big{font-size:32px;margin:0}.goal.wish{border-color:var(--butter)}
 .prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--soft)}.prow>span{flex:1 1 220px}.prow input{width:140px;flex:none}.prow .pl{flex:1 1 100%}.prow input[type=date]{width:150px}
-.bills{display:grid;gap:8px}.bill{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--soft)}.bill .bn{flex:1 1 200px;display:grid;gap:2px;min-width:0}.bill .bn small{font-size:13px}.bill input{width:120px;flex:none}.bill.paid{background:#eef8f2}.bill.paid s{color:var(--mut);text-decoration-thickness:2px}.bchk{width:24px;height:24px;border-radius:50%;border:2px solid #cfc6e8;display:grid;place-items:center;flex:none;font-size:13px;font-weight:800;background:#fff}.bill.paid .bchk{background:#5cb88a;border-color:#5cb88a;color:#fff}.tag.pd{background:var(--mint);color:#1f6b47}.bill .link{min-height:0}
+.bills{display:grid;gap:8px}.bill{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--soft)}.bill .bn{flex:1 1 200px;display:grid;gap:2px;min-width:0}.bill .bn small{font-size:13px}.bill input{width:120px;flex:none}.bill .bamt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}.bill .bpay{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 100%;justify-content:flex-end}.bill .bpay input[type=date]{width:150px}.bill .bpay select{width:auto;flex:0 1 170px}.bill .btl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bill .bacts{display:flex;gap:4px}.bill.part{background:#fff6e5}.bill.part .bchk{border-color:#f3cf6d;background:#fdf0c8;color:#8a6a10}.tag.lt{background:#ffe1d4;color:#9a3d17}.tag.cd{background:var(--lav);color:#4b3a8a}.tag.pp{background:#fdf0c8;color:#7a5a08}.bill.paid{background:#eef8f2}.bill.paid s{color:var(--mut);text-decoration-thickness:2px}.bchk{width:24px;height:24px;border-radius:50%;border:2px solid #cfc6e8;display:grid;place-items:center;flex:none;font-size:13px;font-weight:800;background:#fff}.bill.paid .bchk{background:#5cb88a;border-color:#5cb88a;color:#fff}.tag.pd{background:var(--mint);color:#1f6b47}.bill .link{min-height:0}
 .ppbar{display:block;height:8px;border-radius:99px;background:#fff;overflow:hidden;margin:8px 0 4px}.ppbar i{display:block;height:100%;background:#8fd3b0;border-radius:99px}
 .pplist{margin:4px 0 0;padding:0;list-style:none;font-size:13px;color:var(--mut)}.pplist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0}.pplist .link{min-height:0;padding:2px 4px}.prow select{width:auto;flex:0 1 190px}
 .due-soon{color:var(--warn);font-weight:700}
@@ -131,7 +131,7 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
   <a href="#overview">Overview</a><a href="#expenses">Expenses</a><a href="#cards">Credit cards</a><a href="#money">Banks &amp; funds</a><a href="#income">Income</a><a href="#owed">Owed to us</a><a href="#pot">Joint pot</a><a href="#goals">Savings goals</a><a href="#wish">Wishlist</a><a href="#setup">Setup</a>
 </nav>
 <div id="addmenu" class="addmenu" hidden>
-  <button data-open="fx"><i style="background:#f4b59a"></i>Expense</button><button data-open="fb"><i style="background:#c9b8e8"></i>Bill to pay (rent, electricity…)</button><button data-open="fq"><i style="background:#b9a8f5"></i>Credit card purchase</button><button data-open="fi"><i style="background:#8fd3b0"></i>Income or money in</button><button data-open="fm"><i style="background:#9cc7f0"></i>Withdraw or move money</button><button data-open="fo"><i style="background:#f2a7b8"></i>Someone borrowed money</button><button data-open="fp"><i style="background:#f3cf6d"></i>Add to the joint pot</button><button data-open="fw"><i style="background:#fde9b9;outline:1px solid #e8cf86"></i>Wishlist item</button>
+  <button data-open="fx"><i style="background:#f4b59a"></i>Expense</button><button data-open="fb"><i style="background:#c9b8e8"></i>Bill to pay (rent, electricity…)</button><button data-open="fb" data-btype="later"><i style="background:#ff9f7a"></i>SPayLater / pay later purchase</button><button data-open="fq"><i style="background:#b9a8f5"></i>Credit card purchase</button><button data-open="fi"><i style="background:#8fd3b0"></i>Income or money in</button><button data-open="fm"><i style="background:#9cc7f0"></i>Withdraw or move money</button><button data-open="fo"><i style="background:#f2a7b8"></i>Someone borrowed money</button><button data-open="fp"><i style="background:#f3cf6d"></i>Add to the joint pot</button><button data-open="fw"><i style="background:#fde9b9;outline:1px solid #e8cf86"></i>Wishlist item</button>
 </div>
 <main>
 <section id="v-overview" class="view band wrap">
@@ -152,21 +152,26 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
 </section>
 
 <section id="v-expenses" class="view band wrap" hidden>
-<div class="vh"><h2>Expenses</h2><div class="acts"><button data-open="fb">+ Add a bill</button><button class="primary" data-open="fx">+ Add expense</button></div></div>
+<div class="vh"><h2>Expenses</h2><div class="acts"><button data-open="fb" data-btype="later">+ SPayLater</button><button data-open="fb">+ Add a bill</button><button class="primary" data-open="fx">+ Add expense</button></div></div>
   <div class="cc" id="billcard" style="margin-bottom:20px">
     <div class="ehd"><h3 id="billh">Bills to pay</h3><p class="note" id="billsum" style="margin:0"></p></div>
     <div class="bills" id="billl"></div>
   </div>
   <form id="fb" class="form">
-    <h2 id="fbh">Add a bill to pay</h2>
-    <label>What bill<input name="name" maxlength="60" required placeholder="e.g. Rent, Meralco, PLDT"></label>
-    <label>Usual amount (₱)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
-    <p class="note" style="margin:0">If it changes every month, like electricity, put your best guess. You can type the real amount when you pay.</p>
-    <div class="row"><label style="flex:1 1 120px">Due day of the month<input name="day" type="number" min="1" max="31" required placeholder="5"></label><label style="flex:1 1 140px">Repeats<select name="rep"><option value="monthly">Every month</option><option value="once">Just this month</option></select></label></div>
+    <h2 id="fbh">Add something to pay</h2>
+    <label>What is it<select name="type"><option value="bill">A bill (rent, electricity, internet…)</option><option value="later">SPayLater or other pay later</option><option value="inst">An installment, not on a credit card</option></select></label>
+    <label id="fbprov">Pay later app<input name="prov" list="provs" maxlength="30" value="SPayLater"></label><datalist id="provs"><option>SPayLater</option><option>Lazada PayLater</option><option>GGives</option><option>Maya Easy Credit</option><option>BillEase</option><option>Atome</option><option>Home Credit</option></datalist>
+    <label><span id="fbnl">Name</span><input name="name" maxlength="60" required placeholder="e.g. Rent, Meralco, PLDT"></label>
+    <div class="row" id="fbrepw"><label style="flex:1 1 160px">Repeats<select name="rep"><option value="monthly">Every month</option><option value="once">Just this month</option><option value="months">For a set number of months</option></select></label></div>
+    <div class="row" id="fbmw"><label style="flex:1 1 110px">How many months<input name="months" type="number" min="1" max="60" value="3"></label><label style="flex:1 1 150px">First payment month<input name="start" type="month"></label></div>
+    <div class="row" id="fbtw"><label style="flex:1 1 150px">Total to pay (₱)<input name="total" type="number" min="0" step="0.01" placeholder="incl. fees"></label></div>
+    <label><span id="fbal">Amount (₱)</span><input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+    <p class="note" style="margin:0" id="fbnote"></p>
+    <label>Due day of the month<input name="day" type="number" min="1" max="31" required placeholder="5"></label>
     <label>Category<select name="cat" class="catsel"></select></label>
-    <label>Whose bill<select name="who" class="whosel"></select></label>
+    <label>Whose<select name="who" class="whosel"></select></label>
     <label>Usually paid with<select name="card" class="cardsel"></select></label>
-    <div class="row"><button class="primary">Add bill</button><button type="button" class="cancel" hidden>Cancel</button></div>
+    <div class="row"><button class="primary">Add</button><button type="button" class="cancel" hidden>Cancel</button></div>
   </form>
   <div class="two">
     <form id="fx" class="form">
@@ -628,14 +633,28 @@ function render(){
     else{l={withdraw:'Withdrew cash',transfer:'Moved money',out:'Sent out',deposit:'Deposited',adjust:'Balance corrected'}[t.mt]||'Moved money';sub=[t.from&&nm2(t.from),t.to&&nm2(t.to)].filter(Boolean).join(' → ')+(t.note?` · ${t.note}`:'');v=peso(t.amount);c='mv'}
     return `<li><span class="d">${esc(nice(t.date))}</span><span class="t">${esc(l)}<small>${esc(sub)}</small></span><span class="num amt ${c}">${esc(v)}</span></li>`}).join(''):'<li><span></span><span class="note">Nothing logged yet. Tap “+ Add” to start.</span><span></span></li>';
   drawChart();renderEarn();
-  /* bills to pay */
-  {const bl=billsFor(month),isNow=month===today.slice(0,7),pd=bl.filter(b=>billTx(b,month)),pdA=sum(pd,b=>billTx(b,month).amount),lfA=sum(bl.filter(b=>!billTx(b,month)),b=>b.amount);
-   $('#billh').textContent=`Bills to pay in ${mName(month)}`;
-   $('#billsum').innerHTML=bl.length?`<b>${pd.length} of ${bl.length} paid</b> · ${peso(pdA)} paid · <b>${peso(lfA)}</b> still to pay`:'';
-   $('#billl').innerHTML=bl.length?bl.map(b=>{const t=billTx(b,month),due=billDue(b,month),dd=daysTo(due),acts=`<button class="link" data-bedit="${esc(b.id)}">Edit</button><button class="link" data-del="bills:${esc(b.id)}">Delete</button>`;
-     if(t)return `<div class="bill paid"><span class="bchk" aria-hidden="true">✓</span><span class="bn"><s><b>${esc(b.name)}</b></s><small class="note">Paid ${esc(nice(t.date))} with ${esc(paidWith(t))} · ${esc(t.cat)}</small></span><s class="v">${peso(t.amount)}</s><span class="tag pd">Paid</span><button class="link" data-bundo="${esc(t.id)}">Undo</button>${acts}</div>`;
-     return `<div class="bill"><span class="bchk" aria-hidden="true"></span><span class="bn"><b>${esc(b.name)}</b><small class="${isNow&&dd<=3?'due-soon':'note'}">Due ${esc(nice(due))}${isNow?` · ${dd<0?`${-dd} day${dd<-1?'s':''} late`:dd===0?'today':`in ${dd} day${dd>1?'s':''}`}`:''} · ${esc(b.card?paidWith(b.card.startsWith('a:')?{acct:b.card.slice(2)}:{card:b.card}):'Cash')}</small></span><input type="number" min="0.01" step="0.01" value="${num(b.amount)}" aria-label="Amount paid for ${esc(b.name)}" data-bamt="${esc(b.id)}"><button class="primary" data-bpay="${esc(b.id)}"${readOnly?' disabled':''}>Mark paid</button>${acts}</div>`}).join('')
-     :`<p class="empty" style="margin:0">No bills yet. Add rent, electricity, water, internet and other bills you pay every month, then tick them off as you pay. Paid bills get crossed out.</p>`}
+  /* payments due this month: bills, pay-later, installments, card bills */
+  {const isNow=month===today.slice(0,7),items=[];
+   const dueTxt=(due,done)=>{const dd=daysTo(due);return `Due ${esc(nice(due))}${isNow&&!done?` · <span class="${dd<0?'due-soon':dd<=3?'due-soon':''}">${dd<0?`${-dd} day${dd<-1?'s':''} late`:dd===0?'due today':`in ${dd} day${dd>1?'s':''}`}</span>`:''}`};
+   for(const b of billsFor(month)){const pays=billPays(b,month),a=num(b.amount),pd=sum(pays),k=b.rep==='months'?mdiff(b.start,month)+1:0;
+     items.push({kind:'bill',id:b.id,b,due:billDue(b,month),a,pd,rem:Math.max(0,Math.round((a-pd)*100)/100),pays,
+       title:esc(b.name),tag:(b.type==='later'?`<span class="tag lt">${esc(b.prov||'Pay later')}</span>`:b.type==='inst'?'<span class="tag">Installment</span>':'')+(k?` <span class="tag">${k} of ${esc(num(b.months))}</span>`:''),
+       sub:`${esc(b.card?paidWith(b.card.startsWith('a:')?{acct:b.card.slice(2)}:{card:b.card}):'Cash')} · ${esc(b.cat||'Other')}${k&&k===num(b.months)?' · last payment':''}`})}
+   for(const c of S.cards)for(let k=-2;k<=1;k++){const K=shiftM(month,k),due=dueD(c,K);if(!due.startsWith(month))continue;const a=stmtAmt(c,K);if(!(a>0))continue;const pays=S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id&&t.stmt===K).sort((x,y)=>x.date.localeCompare(y.date)),pd=sum(pays),open=closeD(c,K)>=today;
+     items.push({kind:'card',c,K,due,a,pd,rem:Math.max(0,Math.round((a-pd)*100)/100),pays,title:`${esc(c.name)} credit card bill`,tag:`<span class="tag cd">Card</span>${open?' <span class="tag">still adding up</span>':''}`,sub:`${esc(mName(K))} statement${open?`, closes ${esc(nice(closeD(c,K)))}`:''} · includes installments on this card`})}
+   items.sort((x,y)=>x.due.localeCompare(y.due));
+   const done=items.filter(x=>x.rem<=0.009),tot=sum(items,x=>x.a),pdT=sum(items,x=>Math.min(x.a,x.pd)),lfT=sum(items,x=>x.rem);
+   const fo2=`<option value="joint">From joint pot</option><option value="a">Paid by ${esc(S.cfg.a)}</option><option value="b">Paid by ${esc(S.cfg.b)}</option>`,ao2=S.accts.length?`<select aria-label="From which account"><option value="">Account (optional)</option>${S.accts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select>`:'';
+   $('#billh').textContent=`Payments due in ${mName(month)}`;
+   const grp={};for(const x of items)if(x.rem>0){const g=x.kind==='card'?'Credit cards':x.b.type==='later'?(x.b.prov||'Pay later'):x.b.type==='inst'?'Installments':'Bills';grp[g]=(grp[g]||0)+x.rem}
+   $('#billsum').innerHTML=items.length?`<b>${done.length} of ${items.length} paid</b> · ${peso(pdT)} paid · <b>${peso(lfT)}</b> still to pay${Object.keys(grp).length>1?`<br><small>${Object.entries(grp).map(([g,v])=>`${esc(g)} ${peso(v)}`).join(' · ')}</small>`:''}`:'';
+   if(isNow&&lfT>0)$('#leftsub').textContent+=` · ${peso(lfT)} in payments still due this month`;
+   $('#billl').innerHTML=items.length?items.map(x=>{const full=x.rem<=0.009,part=!full&&x.pd>0,pct=Math.min(100,x.pd/x.a*100);
+     const plist=x.pays.length?`<ul class="pplist">${x.pays.map(t=>`<li><span>Paid ${esc(nice(t.date))}${x.kind==='card'?` · ${t.acct?esc((acct(t.acct)||{name:'?'}).name):t.from==='joint'?'joint pot':esc(who(t.from))}`:` · ${esc(paidWith(t))}`}</span><span>${peso(t.amount)} <button class="link" ${x.kind==='card'?`data-del="tx:${esc(t.id)}"`:`data-bundo="${esc(t.id)}"`}>Undo</button></span></li>`).join('')}</ul>`:'';
+     const acts=x.kind==='bill'?`<button class="link" data-bedit="${esc(x.id)}">Edit</button><button class="link" data-del="bills:${esc(x.id)}">Delete</button>`:`<a class="link" href="#cards">Open card</a>`;
+     const payBox=full?'':`<div class="bpay"><input type="number" min="0.01" step="0.01" placeholder="${x.rem}" data-max="${x.rem}" aria-label="Amount to pay"><input type="date" value="${isNow?today:x.due}" aria-label="Payment date">${x.kind==='card'?`<select aria-label="Paid from">${fo2.replace(`value="${x.c.who}"`,`value="${x.c.who}" selected`)}</select>${ao2}<button class="primary" data-pay="${esc(x.c.id)}|${x.K}"${readOnly?' disabled':''}>Pay</button>`:`<button class="primary" data-bpay="${esc(x.id)}"${readOnly?' disabled':''}>Pay</button>`}<button class="link" data-payall="1">All ${peso(x.rem)}</button></div>`;
+     return `<div class="bill${full?' paid':part?' part':''}"><span class="bchk" aria-hidden="true">${full?'✓':part?'½':''}</span><span class="bn"><span class="btl">${full?`<s><b>${x.title}</b></s>`:`<b>${x.title}</b>`} ${x.tag}</span><small class="note">${dueTxt(x.due,full)} · ${x.sub}</small>${part?`<span class="ppbar"><i style="width:${pct}%"></i></span>`:''}${plist}</span><span class="bamt">${full?`<s class="v">${peso(x.a)}</s><span class="tag pd">Paid</span>`:`<span class="v"><b>${peso(x.rem)}</b> ${part?`left of ${peso(x.a)}`:'to pay'}</span>${part?'<span class="tag pp">Partly paid</span>':'<span class="tag">Unpaid</span>'}`}</span>${payBox}<span class="bacts">${acts}</span></div>`}).join('')
+     :`<p class="empty" style="margin:0">Nothing due in ${esc(mName(month))}. Add rent, electricity, SPayLater, installments and other things you pay, and your credit card bills show up here by themselves. Paid items get crossed out.</p>`}
   /* expenses */
   const q=$('#xq').value.trim().toLowerCase(),fw=$('#xf').value;
   const xl=ex.filter(t=>(!fw||t.who===fw)&&(!q||(t.note+' '+t.cat).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
@@ -731,8 +750,8 @@ function moneyfy(root=document){for(const el of root.querySelectorAll('input[typ
   const dv=el.getAttribute('value');if(dv!==null)el.setAttribute('value',fmtIn(dv));VD.set.call(el,fmtIn(VD.get.call(el)))}}
 document.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('money'))return;const raw=VD.get.call(el),pos=el.selectionStart??raw.length,before=raw.slice(0,pos).replace(/[^0-9.\-]/g,'').length,out=fmtIn(raw);if(out===raw)return;VD.set.call(el,out);let n=0,c=0;while(c<out.length&&n<before){if(/[0-9.\-]/.test(out[c]))n++;c++}try{el.setSelectionRange(c,c)}catch(_){}},true);
 moneyfy();new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)moneyfy(n.parentNode||n)}).observe(document.body,{childList:true,subtree:true});
-const billsFor=m=>S.bills.filter(b=>b.rep==='once'?b.month===m:(b.start||'0000-00')<=m).sort((a,b)=>num(a.day)-num(b.day)||a.name.localeCompare(b.name));
-const billTx=(b,m)=>S.tx.find(t=>t.kind==='expense'&&t.bill===b.id&&t.bm===m);
+const billsFor=m=>S.bills.filter(b=>b.rep==='once'?b.month===m:b.rep==='months'?(b.start||'9999')<=m&&mdiff(b.start,m)<num(b.months):(b.start||'0000-00')<=m).sort((a,b)=>num(a.day)-num(b.day)||a.name.localeCompare(b.name));
+const billPays=(b,m)=>S.tx.filter(t=>t.kind==='expense'&&t.bill===b.id&&t.bm===m).sort((x,y)=>x.date.localeCompare(y.date));
 const billDue=(b,m)=>{const[y,mo]=m.split('-').map(Number);return `${m}-${pad(Math.min(Math.max(1,Math.round(num(b.day))||1),new Date(y,mo,0).getDate()))}`};
 const chartRO=new ResizeObserver(drawChart);chartRO.observe($('#chart'));
 
@@ -804,12 +823,22 @@ $('#fp').onsubmit=async e=>{e.preventDefault();const f=e.target;
 const fc=$('#fc'),resetFc=()=>{fc.reset();edit=null;fc.querySelector('.primary').textContent='Add card';fc.querySelector('.cancel').hidden=true;$('#fch').textContent='Add a credit card'};
 fc.querySelector('.cancel').onclick=resetFc;
 const fb=$('#fb');
-function resetFb(){fb.reset();edit=null;fb.querySelector('.primary').textContent='Add bill';fb.querySelector('.cancel').hidden=true;$('#fbh').textContent='Add a bill to pay'}
+function updFb(){const t=fb.type.value,rep=t==='bill'?fb.rep.value:'months',m=Math.max(1,Math.round(num(fb.months.value))||1);
+  $('#fbprov').hidden=t!=='later';$('#fbrepw').hidden=t!=='bill';$('#fbmw').hidden=rep!=='months';$('#fbtw').hidden=rep!=='months';
+  $('#fbnl').textContent=t==='later'?'What you bought':t==='inst'?'What it’s for':'Name';fb.name.placeholder=t==='later'?'e.g. Earphones from Shopee':t==='inst'?'e.g. Ref from Abenson':'e.g. Rent, Meralco, PLDT';
+  $('#fbal').textContent=rep==='months'?'Amount each month (₱)':'Amount (₱)';
+  if(rep==='months'&&fb.total.value!==''){const v=amt(num(fb.total.value)/m);fb.amount.value=v||''}
+  $('#fbnote').textContent=rep==='months'?(num(fb.amount.value)?`${m} payment${m>1?'s':''} of ${peso(num(fb.amount.value))}, ${peso(num(fb.amount.value)*m)} in all. Type the total or the monthly amount from the app.`:'Type the total or the monthly amount from the app.'):rep==='once'?'Shows only this month.':'If it changes every month, like electricity, put your best guess. You can type the real amount when you pay.';
+  if(!fb.start.value)fb.start.value=t==='later'?shiftM(month,1):month}
+for(const k of['type','rep','months','total','amount'])fb[k].addEventListener(k==='type'||k==='rep'?'change':'input',()=>{if(k==='type'&&fb.type.value==='later'){fb.months.value=fb.months.value||3;fb.start.value=shiftM(month,1)}updFb()});
+function resetFb(){fb.reset();edit=null;fb.querySelector('.primary').textContent='Add';fb.querySelector('.cancel').hidden=true;$('#fbh').textContent='Add something to pay';fb.start.value='';updFb()}
 fb.querySelector('.cancel').onclick=()=>{resetFb();closeSheet&&closeSheet()};
-fb.onsubmit=async e=>{e.preventDefault();const f=e.target,was=edit&&edit.f==='fb',old=was&&S.bills.find(x=>x.id===edit.id);
-  const b={...(old||{}),id:was?edit.id:uid(),name:f.name.value.trim(),amount:amt(f.amount.value),day:Math.round(num(f.day.value)),rep:f.rep.value,cat:f.cat.value,who:f.who.value,card:f.card.value};
-  if(!old||old.rep!==b.rep){if(b.rep==='once')b.month=month;else b.start=old&&old.start||month}
-  if(await put('bills',b)){resetFb();closeSheet();toast(was?'Bill updated.':`${b.name} added to your bills.`)}};
+fb.onsubmit=async e=>{e.preventDefault();const f=e.target,was=edit&&edit.f==='fb',old=was&&S.bills.find(x=>x.id===edit.id),type=f.type.value,rep=type==='bill'?f.rep.value:'months';
+  const b={...(old||{}),id:was?edit.id:uid(),type,prov:type==='later'?f.prov.value.trim()||'Pay later':'',name:f.name.value.trim(),amount:amt(f.amount.value),day:Math.round(num(f.day.value)),rep,cat:f.cat.value,who:f.who.value,card:f.card.value};
+  if(rep==='months'){b.months=Math.max(1,Math.round(num(f.months.value))||1);b.start=f.start.value||month}
+  else if(rep==='once')b.month=old&&old.rep==='once'?old.month:month;else b.start=old&&old.rep==='monthly'&&old.start||month;
+  if(await put('bills',b)){resetFb();closeSheet();toast(was?'Updated.':`${b.name} added to your payments.`)}};
+updFb();
 fc.onsubmit=async e=>{e.preventDefault();const f=e.target,was=edit&&edit.f==='fc',id=was?edit.id:uid();
   const oc=was&&card(id),nc={...(oc||{}),id,name:f.name.value.trim(),who:f.who.value,cut:Math.round(num(f.cut.value)),due:Math.round(num(f.due.value)),limit:amt(f.limit.value),cap:amt(f.cap.value)},lk=shiftM(stmtOf(nc,today),-1),adj={...(nc.adj||{})};if(f.prev.value!=='')adj[lk]=amt(f.prev.value);else delete adj[lk];nc.adj=adj;
   if(await put('cards',nc)){resetFc();toast(was?'Card updated.':'Card added.')}};
@@ -865,12 +894,12 @@ for(const f of $$('#fx,#fi'))f.querySelector('.cancel').onclick=()=>resetForm(f,
 
 document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addbtn'))$('#addmenu').hidden=true;
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.open){const f=$('#'+d.open);if(edit&&edit.f===d.open){const c=f.querySelector('.cancel');if(c)c.click()}setTimeout(()=>openSheet(f),0);return}
-  if(d.bedit){const x=S.bills.find(y=>y.id===d.bedit);if(!x)return;edit={f:'fb',id:x.id};for(const k of['name','amount','day','rep','cat','who','card'])if(x[k]!=null)fb[k].value=x[k];fb.querySelector('.primary').textContent='Save bill';fb.querySelector('.cancel').hidden=false;$('#fbh').textContent='Edit bill';openSheet(fb);return}
-  if(d.bpay){const x=S.bills.find(y=>y.id===d.bpay);if(!x)return;const i=$(`[data-bamt="${CSS.escape(x.id)}"]`),v=amt(i&&i.value!==''?i.value:x.amount);if(!(v>0)){i&&i.focus();return toast('Type how much you paid first.')}
-    const cd=x.card||'',dt=month===today.slice(0,7)?today:billDue(x,month);
-    if(await put('tx',{id:uid(),kind:'expense',amount:v,cat:x.cat||'Other',who:x.who||'joint',card:cd.startsWith('a:')?'':cd,acct:cd.startsWith('a:')?cd.slice(2):'',date:dt,note:x.name,bill:x.id,bm:month}))toast(`${x.name} marked paid (${peso(v)}). It’s now in your expenses.`);return}
-  if(d.bundo){const t=S.tx.find(y=>y.id===d.bundo);if(!t)return;if(await del('tx',t.id))toast(`${t.note||'Bill'} is unpaid again.`,async()=>{await put('tx',t)});return}
+  if(d.open){const f=$('#'+d.open);if(edit&&edit.f===d.open){const c=f.querySelector('.cancel');if(c)c.click()}if(d.open==='fb'){resetFb();fb.type.value=d.btype||'bill';if(d.btype==='later'){fb.months.value=3;fb.start.value=shiftM(month,1);const oc=[...fb.cat.options].find(o=>/shop/i.test(o.value))||[...fb.cat.options].find(o=>o.value==='Other');if(oc)fb.cat.value=oc.value}updFb()}setTimeout(()=>openSheet(f),0);return}
+  if(d.bedit){const x=S.bills.find(y=>y.id===d.bedit);if(!x)return;resetFb();edit={f:'fb',id:x.id};fb.type.value=x.type||'bill';for(const k of['name','prov','amount','day','rep','cat','who','card','months','start'])if(x[k]!=null&&x[k]!=='')fb[k].value=x[k];if(x.rep==='months')fb.total.value=amt(num(x.amount)*num(x.months));updFb();fb.querySelector('.primary').textContent='Save';fb.querySelector('.cancel').hidden=false;$('#fbh').textContent='Edit';setTimeout(()=>openSheet(fb),0);return}
+  if(d.bpay){const x=S.bills.find(y=>y.id===d.bpay);if(!x)return;const row=b.closest('.bill'),inp=row.querySelector('[data-max]'),mx=num(inp.dataset.max),v0=amt(inp.value),v=Math.min(v0,mx),dt=row.querySelector('input[type=date]').value||today;if(!(v>0)){inp.focus();return toast('Type how much you’re paying now, or tap All.')}
+    const cd=x.card||'';
+    if(await put('tx',{id:uid(),kind:'expense',amount:v,cat:x.cat||'Other',who:x.who||'joint',card:cd.startsWith('a:')?'':cd,acct:cd.startsWith('a:')?cd.slice(2):'',date:dt,note:x.name,bill:x.id,bm:month})){const l=amt(mx-v);toast(l>0?`Paid ${peso(v)} for ${x.name}. ${peso(l)} left.`:`${x.name} is fully paid.`)}return}
+  if(d.bundo){const t=S.tx.find(y=>y.id===d.bundo);if(!t)return;if(await del('tx',t.id))toast(`Payment of ${peso(t.amount)} removed.`,async()=>{await put('tx',t)});return}
   if(d.wedit){const w=S.wish.find(x=>x.id===d.wedit);if(!w)return;edit={f:'fw',id:w.id};for(const k of['name','price','who','pri','due','link','acct','saved'])fw[k].value=w[k]??'';fw.querySelector('.primary').textContent='Save';fw.querySelector('.cancel').hidden=false;$('#fwh').textContent='Edit wishlist item';openSheet(fw);return}
   if(d.wdep||d.wwd){const id=d.wdep||d.wwd,w=S.wish.find(x=>x.id===id),i=$(`[data-wamt="${CSS.escape(id)}"]`),v=amt(i.value);if(!w||!v)return i.focus();await put('wish',{...w,saved:Math.max(0,amt(num(w.saved)+(d.wdep?v:-v)))});return}
   if(d.wbuy){const w=S.wish.find(x=>x.id===d.wbuy);if(!w)return;if(await put('wish',{...w,status:'bought',bought:today})){const f=$('#fx');resetForm(f,'Add expense');setTimeout(()=>{f.amount.value=num(w.price);f.note.value=w.name;f.date.value=today;openSheet(f)},0);toast(`Yay, ${w.name}! Log what you paid so it counts in your budget.`)}return}
@@ -892,8 +921,8 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addb
     if(await put('owed',{...o,back:amt(num(o.back)+v)})){await put('tx',{id:uid(),kind:'income',src:'repay',amount:v,cur:'PHP',fee:0,php:null,who:o.who==='b'?'b':'a',client:o.name,date:today,status:'paid',owed:o.id});toast(`${peso(v)} paid back by ${o.name}. It counts as money in this month.`)}}
   else if(d.odel){const o=S.owed.find(x=>x.id===d.odel);if(!o)return;const x=o.xid&&S.tx.find(t=>t.id===o.xid),ii=o.iid&&S.inst.find(t=>t.id===o.iid);
     if(await del('owed',o.id)){if(x)await del('tx',x.id);if(ii)await del('inst',ii.id);toast('Loan deleted.',async()=>{await put('owed',o);if(x)await put('tx',x);if(ii)await put('inst',ii)})}}
-  else if(d.payall){const i=b.closest('.prow').querySelector('[data-max]');i.value=i.dataset.max;i.focus()}
-  else if(d.pay){const[cid,K]=d.pay.split('|'),row=b.closest('.prow'),inp=row.querySelector('[data-max]'),mx=num(inp.dataset.max),v0=amt(inp.value),v=Math.min(v0,mx),dt=row.querySelector('input[type=date]').value||today,from=row.querySelector('select').value,ac=row.querySelectorAll('select')[1];if(!(v>0)){inp.focus();return toast('Type how much you paid first.')}
+  else if(d.payall){const i=b.closest('.prow,.bill').querySelector('[data-max]');i.value=i.dataset.max;i.focus()}
+  else if(d.pay){const[cid,K]=d.pay.split('|'),row=b.closest('.prow,.bill'),inp=row.querySelector('[data-max]'),mx=num(inp.dataset.max),v0=amt(inp.value),v=Math.min(v0,mx),dt=row.querySelector('input[type=date]').value||today,from=row.querySelector('select').value,ac=row.querySelectorAll('select')[1];if(!(v>0)){inp.focus();return toast('Type how much you paid first.')}
     if(await put('tx',{id:uid(),kind:'cardpay',card:cid,stmt:K,amount:v,from,acct:ac?ac.value:'',date:dt})){const left=amt(mx-v);toast(`Paid ${peso(v)}${from==='joint'?' from the joint pot':''}. ${left>0?`${peso(left)} left on this bill.`:'This bill is fully paid.'}${v0>mx?` (Capped at what was left.)`:''}`)}}
   else if(d.dep||d.wd){const id=d.dep||d.wd,g=S.goals.find(x=>x.id===id),i=$(`[data-amt="${CSS.escape(id)}"]`),v=amt(i.value);if(!g||!v)return i.focus();
     if(await put('goals',{...g,saved:Math.max(0,amt(num(g.saved)+(d.dep?v:-v)))}))i.value=''}
