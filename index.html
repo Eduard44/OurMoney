@@ -75,7 +75,7 @@ label{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--mut)}
 .ehd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.ehd h3{margin:0}
 .estat{margin:0;background:var(--bg,#fbf3ee);border-radius:14px;padding:12px 14px}.estat dt{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}.estat dt i{width:10px;height:10px;border-radius:3px;display:inline-block}.estat dd{margin:2px 0 4px;font-size:22px;font-weight:800}.estat small{display:block;color:var(--mut);font-size:13px;line-height:1.5}
 .up{color:#1f8a5b;font-weight:700}.down{color:#c0504d;font-weight:700}
-.etab summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}.etable{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.etable th,.etable td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}.etable .num{text-align:right;font-variant-numeric:tabular-nums}.etable tr.cur td{font-weight:800}.etable tfoot td{font-weight:800;border-bottom:0}
+.etab summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}.etable{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.etable th,.etable td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}.etable .num{text-align:right;font-variant-numeric:tabular-nums}.etable tr.cur td{font-weight:800}.stack tfoot td{font-weight:800;border-bottom:0}.etable tfoot td{font-weight:800;border-bottom:0}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
 .fig{position:relative;min-height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -158,6 +158,11 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
   <div class="cc" id="billcard" style="margin-bottom:20px">
     <div class="ehd"><h3 id="billh">Payments this month</h3><p class="note" id="billsum" style="margin:0"></p></div>
     <div class="bills" id="billl"></div>
+  </div>
+  <div class="cc" id="nextcard" style="margin-bottom:20px" hidden>
+    <div class="ehd"><h3>Next bills, still adding up</h3><p class="note" style="margin:0">Cards and SPayLater bills that haven’t closed yet</p></div>
+    <table class="stack"><thead><tr><th>Card</th><th>Closes</th><th>Due</th><th class="num">Purchases</th><th class="num">Installments</th><th class="num">Bill so far</th></tr></thead><tbody id="nextl"></tbody><tfoot id="nextf"></tfoot></table>
+    <p class="note" style="margin:0" id="nextn"></p>
   </div>
   <form id="fb" class="form">
     <h2 id="fbh">Add something to pay</h2>
@@ -712,6 +717,13 @@ function render(){
    const act=rows.filter(r=>r.left>0),fin=rows.filter(r=>r.left===0),thisBill=sum(act.filter(r=>r.onBill),r=>r.mo);
    const tr=r=>`<tr><td><strong>${esc(r.i.name)}</strong>${r.i.share?`<br><small class="note">Shared with ${esc(r.i.share.name)} · their part ${peso(r.i.share.mo)}/mo, ours ${peso(Math.max(0,r.mo-num(r.i.share.mo)))}/mo</small>`:''}</td><td>${esc(r.c?r.c.name:'Removed card')}</td><td class="num">${peso(r.mo)}</td><td><span class="note">${r.cur<1?`starts ${esc(mName(r.i.start,1))}`:r.left?(r.onBill?`payment ${Math.min(r.cur,r.N)} of ${r.N} on this bill`:`${Math.min(r.N,Math.max(num(r.i.paid),r.cur-1))} of ${r.N} paid, next on a later bill`):`all ${r.N} paid`}</span><span class="ppbar" style="max-width:160px;background:var(--line)"><i style="width:${Math.min(100,Math.max(0,r.cur-1)/r.N*100)}%"></i></span></td><td class="num">${peso(r.amt)}</td><td>${esc(mName(r.end))}</td><td class="num"><button class="link" data-del="inst:${esc(r.i.id)}">Delete</button></td></tr>`;
    $('#install').innerHTML=`<div class="ehd"><h3>Installments</h3><button data-open="fn">+ Add installment</button></div>`+(act.length?`<p class="note" style="margin:0"><b>${act.length}</b> running · <b>${peso(thisBill)}</b> on this month’s card bills · <b>${peso(sum(act,r=>r.amt))}</b> left to pay in all</p><table class="stack"><thead><tr><th>Installment</th><th>Card</th><th class="num">Monthly</th><th>Progress</th><th class="num">Left to pay</th><th>Last bill</th><th></th></tr></thead><tbody>${act.map(tr).join('')}</tbody></table>`:'<p class="empty" style="margin:0">No installments yet. Add one with the card it’s on, and its monthly amount goes on that card’s bill every month.</p>')+(fin.length?`<details><summary>Finished (${fin.length})</summary><table class="stack"><tbody>${fin.map(tr).join('')}</tbody></table></details>`:'')}
+  /* next bills preview */
+  {const rows=S.cards.map(c=>{const K=stmtOf(c,today),ins=S.inst.filter(i=>i.card===c.id&&i.start&&instAt(i,K)>=0),ia=sum(ins,instMo),tot=stmtAmt(c,K),pd=paidFor(c,K);return{c,K,ins,ia,pa:Math.max(0,tot-ia),tot,pd,left:Math.max(0,tot-pd)}}).sort((a,b)=>dueD(a.c,a.K).localeCompare(dueD(b.c,b.K)));
+   $('#nextcard').hidden=!S.cards.length;
+   $('#nextl').innerHTML=rows.map(r=>{const cap=num(r.c.cap),over=cap&&r.tot>cap;return `<tr><td><strong>${esc(r.c.name)}</strong> ${r.c.kind==='later'?'<span class="tag lt">Pay later</span>':''}${r.ins.length?`<br><small class="note">${r.ins.map(i=>`${esc(i.name)} ${peso(instMo(i))}`).join(' · ')}</small>`:''}</td><td>${esc(nice(closeD(r.c,r.K)))}<br><small class="note">in ${Math.max(0,daysTo(closeD(r.c,r.K)))} days</small></td><td>${esc(nice(dueD(r.c,r.K)))}</td><td class="num">${peso(r.pa)}</td><td class="num">${peso(r.ia)}</td><td class="num"><b class="${over?'due-soon':''}">${peso(r.tot)}</b>${cap?`<br><small class="${over?'due-soon':'note'}">${over?'over':'of'} your ${peso(cap)} limit</small>`:''}${r.pd?`<br><small class="note">${peso(r.pd)} paid early</small>`:''}</td></tr>`}).join('');
+   const T=sum(rows,r=>r.tot),TI=sum(rows,r=>r.ia),TP=sum(rows,r=>r.pa),TL=sum(rows,r=>r.left);
+   $('#nextf').innerHTML=`<tr><td><b>Total</b></td><td></td><td></td><td class="num"><b>${peso(TP)}</b></td><td class="num"><b>${peso(TI)}</b></td><td class="num"><b>${peso(T)}</b></td></tr>`;
+   $('#nextn').textContent=rows.length?`If you stop using your cards now, your next bills add up to ${peso(TL)}. ${peso(TI)} of that is installments you can’t avoid. Every new card or SPayLater purchase before the cut-off adds to it.`:''}
   /* payments due this month: bills, pay-later, installments, card bills */
   {const isNow=month===today.slice(0,7),items=[];
    const dueTxt=(due,done)=>{const dd=daysTo(due);return `Due ${esc(nice(due))}${isNow&&!done?` · <span class="${dd<0?'due-soon':dd<=3?'due-soon':''}">${dd<0?`${-dd} day${dd<-1?'s':''} late`:dd===0?'due today':`in ${dd} day${dd>1?'s':''}`}</span>`:''}`};
@@ -719,7 +731,7 @@ function render(){
      items.push({kind:'bill',id:b.id,b,due:billDue(b,month),a,pd,rem:Math.max(0,Math.round((a-pd)*100)/100),pays,
        title:esc(b.name),tag:(b.type==='later'?`<span class="tag lt">${esc(b.prov||'Pay later')}</span>`:b.type==='inst'?'<span class="tag">Installment</span>':'')+(k?` <span class="tag">${k} of ${esc(num(b.months))}</span>`:''),
        sub:`${esc(b.card?paidWith(b.card.startsWith('a:')?{acct:b.card.slice(2)}:{card:b.card}):'Cash')} · ${esc(b.cat||'Other')}${k&&k===num(b.months)?' · last payment':''}`})}
-   for(const c of S.cards)for(let k=-2;k<=1;k++){const K=shiftM(month,k),due=dueD(c,K);if(!due.startsWith(month))continue;const a=stmtAmt(c,K);if(!(a>0))continue;const pays=S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id&&t.stmt===K).sort((x,y)=>x.date.localeCompare(y.date)),pd=sum(pays),open=closeD(c,K)>=today;
+   for(const c of S.cards)for(let k=-2;k<=1;k++){const K=shiftM(month,k),due=dueD(c,K);if(!due.startsWith(month))continue;const a=stmtAmt(c,K);if(!(a>0))continue;const pays=S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id&&t.stmt===K).sort((x,y)=>x.date.localeCompare(y.date)),pd=sum(pays),open=closeD(c,K)>=today;if(open&&month<=today.slice(0,7))continue;
      items.push({kind:'card',c,K,due,a,pd,rem:Math.max(0,Math.round((a-pd)*100)/100),pays,title:`${esc(c.name)} ${c.kind==='later'?'bill':'credit card bill'}`,tag:`<span class="tag ${c.kind==='later'?'lt">Pay later':'cd">Card'}</span>${open?' <span class="tag">still adding up</span>':''}`,sub:`${esc(mName(K))} statement${open?`, closes ${esc(nice(closeD(c,K)))}`:''} · includes installments on this card`})}
    items.sort((x,y)=>x.due.localeCompare(y.due));
    const done=items.filter(x=>x.rem<=0.009),tot=sum(items,x=>x.a),pdT=sum(items,x=>Math.min(x.a,x.pd)),lfT=sum(items,x=>x.rem);
