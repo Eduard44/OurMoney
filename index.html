@@ -133,7 +133,7 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
   <a href="#overview">Overview</a><a href="#expenses">Expenses</a><a href="#cards">Credit cards</a><a href="#money">Banks &amp; funds</a><a href="#income">Income</a><a href="#owed">Owed to us</a><a href="#pot">Joint pot</a><a href="#goals">Savings goals</a><a href="#wish">Wishlist</a><a href="#setup">Setup</a>
 </nav>
 <div id="addmenu" class="addmenu" hidden>
-  <button data-open="fx"><i style="background:#f4b59a"></i>Expense</button><button data-open="fb"><i style="background:#c9b8e8"></i>Payment to make (rent, allowance…)</button><button data-open="fb" data-btype="later"><i style="background:#ff9f7a"></i>SPayLater / pay later purchase</button><button data-open="fq"><i style="background:#b9a8f5"></i>Credit card purchase</button><button data-open="fi"><i style="background:#8fd3b0"></i>Income or money in</button><button data-open="fm"><i style="background:#9cc7f0"></i>Withdraw or move money</button><button data-open="fo"><i style="background:#f2a7b8"></i>Someone borrowed money</button><button data-open="fp"><i style="background:#f3cf6d"></i>Add to the joint pot</button><button data-open="fw"><i style="background:#fde9b9;outline:1px solid #e8cf86"></i>Wishlist item</button>
+  <button data-open="fx"><i style="background:#f4b59a"></i>Expense</button><button data-open="fb"><i style="background:#c9b8e8"></i>Payment to make (rent, allowance…)</button><button data-open="fb" data-btype="later"><i style="background:#ff9f7a"></i>SPayLater / pay later purchase</button><button data-open="fq"><i style="background:#b9a8f5"></i>Card or SPayLater purchase</button><button data-open="fi"><i style="background:#8fd3b0"></i>Income or money in</button><button data-open="fm"><i style="background:#9cc7f0"></i>Withdraw or move money</button><button data-open="fo"><i style="background:#f2a7b8"></i>Someone borrowed money</button><button data-open="fp"><i style="background:#f3cf6d"></i>Add to the joint pot</button><button data-open="fw"><i style="background:#fde9b9;outline:1px solid #e8cf86"></i>Wishlist item</button>
 </div>
 <main>
 <section id="v-overview" class="view band wrap">
@@ -196,14 +196,14 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
 </section>
 
 <section id="v-cards" class="view band wrap" hidden>
-<div class="vh"><h2>Credit cards</h2><div class="acts"><button class="primary" data-open="fq">+ Card purchase</button><button class="" data-open="fn">Add installment</button><button class="" data-open="fc">Add card</button></div></div>
+<div class="vh"><h2>Credit cards</h2><div class="acts"><button class="primary" data-open="fq">+ Card or SPayLater purchase</button><button class="" data-open="fn">Add installment</button><button class="" data-open="fc">Add card</button></div></div>
   <div id="guide" hidden></div>
   <div id="dues" class="cc" style="margin-bottom:20px" hidden></div>
   <div id="install" class="cc" style="margin-bottom:20px"></div>
   <div class="two">
     <div style="display:grid;gap:20px">
       <form id="fq" class="form">
-        <h2>Log a card purchase</h2>
+        <h2>Log a card or SPayLater purchase</h2>
         <div class="row"><label style="flex:1 1 120px">Amount (₱)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label><label style="flex:2 1 150px">Card<select name="card" class="cardonly"></select></label></div>
         <label>Category<select name="cat" class="catsel"></select></label>
         <label>Whose expense<select name="who" class="whosel"></select></label>
