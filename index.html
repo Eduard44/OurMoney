@@ -213,7 +213,8 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
       </form>
       <form id="fc" class="form">
         <h2 id="fch">Add a credit card</h2>
-        <label>Card name<input name="name" maxlength="40" required placeholder="e.g. BPI Gold"></label>
+        <label>Type<select name="kind"><option value="card">Credit card</option><option value="later">Pay later (SPayLater, Lazada PayLater…)</option></select></label>
+        <label>Name<input name="name" maxlength="40" required placeholder="e.g. BPI Gold or SPayLater"></label>
         <label>Whose card<select name="who" class="whosel"></select></label>
         <div class="row"><label style="flex:1 1 100px">Cut-off day<input name="cut" type="number" min="1" max="31" required placeholder="15"></label><label style="flex:1 1 100px">Due day<input name="due" type="number" min="1" max="31" required placeholder="5"></label></div>
         <label>Credit limit (₱, optional)<input name="limit" type="number" min="0" step="1"></label>
@@ -231,9 +232,11 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
         <label>Or the monthly amount (₱)<input name="mo" type="number" inputmode="decimal" step="0.01" min="0"></label>
         <label>Payments already made<input name="paid" type="number" min="0" max="60" value="0"></label>
         <p class="note" style="margin:0">For an installment you started before using this site: how many months you already paid. Those won’t show up as unpaid bills.</p>
-        <label>Card<select name="card" class="cardonly" required></select></label>
+        <label>Card or pay later<select name="card" class="cardonly" required></select></label>
         <label>Whose expense<select name="who" class="whosel"></select></label>
         <label>Category<select name="cat" class="catsel"></select></label>
+        <div class="row"><label style="flex:1 1 140px">Shared with (optional)<input name="sname" maxlength="40" placeholder="e.g. Kuya Mark"></label><label style="flex:1 1 120px">Their part each month (₱)<input name="smo" type="number" inputmode="decimal" step="0.01" min="0"></label></div>
+        <p class="note" style="margin:0" id="nshare">If someone shares this with you, their part is added to Owed to us so you can log when they pay you.</p>
         <label>First billed on the statement for (the month of payment 1)<input name="start" type="month" required></label>
         <p class="note" style="margin:0" id="nmonthly">0% installment: monthly = total ÷ months. If there’s interest, enter the total you’ll actually pay.</p>
         <div class="row"><button class="primary">Add installment</button></div>
@@ -707,7 +710,7 @@ function render(){
   /* all installments */
   {const rows=S.inst.filter(i=>i.start).map(i=>{const c=card(i.card),open=c?stmtOf(c,today):today.slice(0,7),N=num(i.months),cur=mdiff(i.start,open)+1,left=Math.max(0,N-Math.max(0,cur-1)),mo=instMo(i);return{i,c,N,cur,left,mo,amt:mo*left,end:shiftM(i.start,N-1)}}).sort((a,b)=>(a.left===0)-(b.left===0)||a.end.localeCompare(b.end));
    const act=rows.filter(r=>r.left>0),fin=rows.filter(r=>r.left===0),thisBill=sum(act.filter(r=>r.cur>=1&&r.cur<=r.N),r=>r.mo);
-   const tr=r=>`<tr><td><strong>${esc(r.i.name)}</strong></td><td>${esc(r.c?r.c.name:'Removed card')}</td><td class="num">${peso(r.mo)}</td><td><span class="note">${r.cur<1?`starts ${esc(mName(r.i.start,1))}`:r.left?`payment ${Math.min(r.cur,r.N)} of ${r.N}`:`all ${r.N} paid`}</span><span class="ppbar" style="max-width:160px;background:var(--line)"><i style="width:${Math.min(100,Math.max(0,r.cur-1)/r.N*100)}%"></i></span></td><td class="num">${peso(r.amt)}</td><td>${esc(mName(r.end))}</td><td class="num"><button class="link" data-del="inst:${esc(r.i.id)}">Delete</button></td></tr>`;
+   const tr=r=>`<tr><td><strong>${esc(r.i.name)}</strong>${r.i.share?`<br><small class="note">Shared with ${esc(r.i.share.name)} · their part ${peso(r.i.share.mo)}/mo, ours ${peso(Math.max(0,r.mo-num(r.i.share.mo)))}/mo</small>`:''}</td><td>${esc(r.c?r.c.name:'Removed card')}</td><td class="num">${peso(r.mo)}</td><td><span class="note">${r.cur<1?`starts ${esc(mName(r.i.start,1))}`:r.left?`payment ${Math.min(r.cur,r.N)} of ${r.N}`:`all ${r.N} paid`}</span><span class="ppbar" style="max-width:160px;background:var(--line)"><i style="width:${Math.min(100,Math.max(0,r.cur-1)/r.N*100)}%"></i></span></td><td class="num">${peso(r.amt)}</td><td>${esc(mName(r.end))}</td><td class="num"><button class="link" data-del="inst:${esc(r.i.id)}">Delete</button></td></tr>`;
    $('#install').innerHTML=`<div class="ehd"><h3>Installments</h3><button data-open="fn">+ Add installment</button></div>`+(act.length?`<p class="note" style="margin:0"><b>${act.length}</b> running · <b>${peso(thisBill)}</b> on this month’s card bills · <b>${peso(sum(act,r=>r.amt))}</b> left to pay in all</p><table class="stack"><thead><tr><th>Installment</th><th>Card</th><th class="num">Monthly</th><th>Progress</th><th class="num">Left to pay</th><th>Last bill</th><th></th></tr></thead><tbody>${act.map(tr).join('')}</tbody></table>`:'<p class="empty" style="margin:0">No installments yet. Add one with the card it’s on, and its monthly amount goes on that card’s bill every month.</p>')+(fin.length?`<details><summary>Finished (${fin.length})</summary><table class="stack"><tbody>${fin.map(tr).join('')}</tbody></table></details>`:'')}
   /* payments due this month: bills, pay-later, installments, card bills */
   {const isNow=month===today.slice(0,7),items=[];
@@ -717,7 +720,7 @@ function render(){
        title:esc(b.name),tag:(b.type==='later'?`<span class="tag lt">${esc(b.prov||'Pay later')}</span>`:b.type==='inst'?'<span class="tag">Installment</span>':'')+(k?` <span class="tag">${k} of ${esc(num(b.months))}</span>`:''),
        sub:`${esc(b.card?paidWith(b.card.startsWith('a:')?{acct:b.card.slice(2)}:{card:b.card}):'Cash')} · ${esc(b.cat||'Other')}${k&&k===num(b.months)?' · last payment':''}`})}
    for(const c of S.cards)for(let k=-2;k<=1;k++){const K=shiftM(month,k),due=dueD(c,K);if(!due.startsWith(month))continue;const a=stmtAmt(c,K);if(!(a>0))continue;const pays=S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id&&t.stmt===K).sort((x,y)=>x.date.localeCompare(y.date)),pd=sum(pays),open=closeD(c,K)>=today;
-     items.push({kind:'card',c,K,due,a,pd,rem:Math.max(0,Math.round((a-pd)*100)/100),pays,title:`${esc(c.name)} credit card bill`,tag:`<span class="tag cd">Card</span>${open?' <span class="tag">still adding up</span>':''}`,sub:`${esc(mName(K))} statement${open?`, closes ${esc(nice(closeD(c,K)))}`:''} · includes installments on this card`})}
+     items.push({kind:'card',c,K,due,a,pd,rem:Math.max(0,Math.round((a-pd)*100)/100),pays,title:`${esc(c.name)} ${c.kind==='later'?'bill':'credit card bill'}`,tag:`<span class="tag ${c.kind==='later'?'lt">Pay later':'cd">Card'}</span>${open?' <span class="tag">still adding up</span>':''}`,sub:`${esc(mName(K))} statement${open?`, closes ${esc(nice(closeD(c,K)))}`:''} · includes installments on this card`})}
    items.sort((x,y)=>x.due.localeCompare(y.due));
    const done=items.filter(x=>x.rem<=0.009),tot=sum(items,x=>x.a),pdT=sum(items,x=>Math.min(x.a,x.pd)),lfT=sum(items,x=>x.rem);
    const fo2=`<option value="joint">From joint pot</option><option value="a">Paid by ${esc(S.cfg.a)}</option><option value="b">Paid by ${esc(S.cfg.b)}</option>`,ao2=S.accts.length?`<select aria-label="From which account"><option value="">Account (optional)</option>${S.accts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select>`:'';
@@ -766,7 +769,7 @@ function render(){
   const fo=`<option value="joint">Pay from joint pot</option><option value="a">Paid by ${esc(S.cfg.a)}</option><option value="b">Paid by ${esc(S.cfg.b)}</option>`;
   $('#cl').innerHTML=S.cards.length?S.cards.map(c=>{const s=cardState(c),ins=S.inst.filter(i=>i.card===c.id),pays=S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
     const lastK=shiftM(s.open,-1),lastA=stmtAmt(c,lastK);
-    return `<div class="cc"><h3>${esc(c.name)} <span class="tag${c.who==='joint'?' j':''}">${esc(who(c.who))}</span></h3>
+    return `<div class="cc"><h3>${esc(c.name)} ${c.kind==='later'?'<span class="tag lt">Pay later</span> ':''}<span class="tag${c.who==='joint'?' j':''}">${esc(who(c.who))}</span></h3>
     <p class="note" style="margin:0">Cut-off every ${esc(num(c.cut))}${['th','st','nd','rd'][num(c.cut)%10>3||[11,12,13].includes(num(c.cut))?0:num(c.cut)%10]}, due on the ${esc(num(c.due))}${['th','st','nd','rd'][num(c.due)%10>3||[11,12,13].includes(num(c.due))?0:num(c.due)%10]}</p>
     ${(()=>{const cu={K:s.open,a:s.oa,rem:Math.round((s.oa-s.oaPaid)*100)/100,due:dueD(c,s.open),cur:1},rows=s.unpaid.concat(cu.rem>0.009?[cu]:[]);return rows.length?rows.map(u=>{const dd=daysTo(u.due),pp=S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id&&t.stmt===u.K).sort((a,b)=>a.date.localeCompare(b.date)),pd=u.a-u.rem;return `<div class="prow"><span class="pl"><strong>${u.cur?'Current bill so far':esc(mName(u.K))+' statement'}</strong> · ${peso(u.a)} total${u.cur?' <span class="tag">not closed yet, you can pay early</span>':''}<br><span class="${dd<=5&&!u.cur?'due-soon':'note'}">${u.cur?`Closes ${esc(nice(closeD(c,s.open)))} · `:''}Due ${esc(nice(u.due))} · ${dd<0?`${-dd} days overdue`:dd===0?'today':`in ${dd} day${dd>1?'s':''}`}</span>
       <span class="ppbar" role="img" aria-label="${Math.round(pd/u.a*100)}% paid"><i style="width:${Math.min(100,pd/u.a*100)}%"></i></span><span class="v"><strong>${peso(pd)}</strong> paid so far · <strong>${peso(u.rem)}</strong> left to pay</span>
@@ -943,7 +946,7 @@ fb.onsubmit=async e=>{e.preventDefault();const f=e.target,was=edit&&edit.f==='fb
   if(await put('bills',b)){resetFb();closeSheet();toast(was?'Updated.':`${b.name} added to your payments.`)}};
 updFb();
 fc.onsubmit=async e=>{e.preventDefault();const f=e.target,was=edit&&edit.f==='fc',id=was?edit.id:uid();
-  const oc=was&&card(id),nc={...(oc||{}),id,name:f.name.value.trim(),who:f.who.value,cut:Math.round(num(f.cut.value)),due:Math.round(num(f.due.value)),limit:amt(f.limit.value),cap:amt(f.cap.value)},lk=shiftM(stmtOf(nc,today),-1),adj={...(nc.adj||{})};if(f.prev.value!=='')adj[lk]=amt(f.prev.value);else delete adj[lk];nc.adj=adj;
+  const oc=was&&card(id),nc={...(oc||{}),id,kind:f.kind.value,name:f.name.value.trim(),who:f.who.value,cut:Math.round(num(f.cut.value)),due:Math.round(num(f.due.value)),limit:amt(f.limit.value),cap:amt(f.cap.value)},lk=shiftM(stmtOf(nc,today),-1),adj={...(nc.adj||{})};if(f.prev.value!=='')adj[lk]=amt(f.prev.value);else delete adj[lk];nc.adj=adj;
   if(await put('cards',nc)){resetFc();toast(was?'Card updated.':'Card added.')}};
 const fo=$('#fo');
 function updO(){const pay=fo.pay.value,pl=fo.plan.value==='monthly'||pay==='card';$('#ocardl').hidden=pay!=='card';$('#oplan').hidden=!pl;
@@ -959,7 +962,11 @@ fo.onsubmit=async e=>{e.preventDefault();const f=fo,id=uid(),amount=amt(f.amount
     if(o.iid){const c=card(f.card.value);await put('inst',{id:o.iid,name:`${o.note||'Purchase'} for ${name}`,total:amount,months,card:c.id,who:o.who,cat:'Lent to others',start:stmtOf(c,o.date)})}
     f.reset();f.date.value=defDate();f.start.value=today.slice(0,7);updO();toast(`Added: ${name} owes you ${peso(amount)}.`)}};
 $('#fn').onsubmit=async e=>{e.preventDefault();const f=e.target;if(!f.card.value)return toast('Add a credit card first.');
-  if(await put('inst',{id:uid(),name:f.name.value.trim(),total:amt(f.total.value),months:Math.round(num(f.months.value)),paid:Math.max(0,Math.round(num(f.paid.value))),card:f.card.value,who:f.who.value,cat:f.cat.value,start:f.start.value})){f.reset();f.start.value=today.slice(0,7);nm();toast('Installment added.')}};
+  const iid=uid(),ins={id:iid,name:f.name.value.trim(),total:amt(f.total.value),months:Math.round(num(f.months.value)),paid:Math.max(0,Math.round(num(f.paid.value))),card:f.card.value,who:f.who.value,cat:f.cat.value,start:f.start.value},sn=f.sname.value.trim(),smo=amt(f.smo.value);
+  if(sn&&smo>0)ins.share={name:sn,mo:smo};
+  if(await put('inst',ins)){let msg='Installment added.';
+    if(ins.share){const left=Math.max(0,ins.months-ins.paid),c=card(ins.card);if(left>0){await put('owed',{id:uid(),name:sn,amount:amt(smo*left),who:ins.who==='b'?'b':'a',date:today,note:`Share of ${ins.name}${c?' on '+c.name:''}`,back:0,sid:iid,plan:{months:left,start:shiftM(ins.start,ins.paid)}});msg=`Installment added. ${sn}’s part, ${peso(smo*left)}, is in Owed to us.`}}
+    f.reset();f.start.value=today.slice(0,7);nm();toast(msg)}};
 const nm=()=>{const f=$('#fn'),t=num(f.total.value),m=num(f.months.value);$('#nmonthly').textContent=t&&m?`${peso(t/m)} a month for ${m} months. If there’s interest, enter the total you’ll actually pay.`:'0% installment: monthly = total ÷ months. If there’s interest, enter the total you’ll actually pay.'};
 $('#fn').oninput=e=>{const f=$('#fn'),m=num(f.months.value);if(e&&e.target===f.mo&&m)f.total.value=amt(num(f.mo.value)*m)||'';else if(e&&(e.target===f.total||e.target===f.months)&&m&&f.total.value!=='')f.mo.value=amt(num(f.total.value)/m);nm()};$('#fn').start.value=today.slice(0,7);
 const fm=$('#fm'),updM=()=>{const t=fm.mt.value;$('#mfroml').hidden=t==='deposit';$('#mtol').hidden=!(t==='transfer'||t==='deposit')};fm.mt.onchange=updM;
@@ -1022,7 +1029,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addb
     if(await put('tx',{...t,status:'paid',php:v,paidOn:t.date,date:today}))toast(`${peso(v)} received at ₱${(v/netCur(t)).toFixed(2)} per ${curOf(t)}. ${peso(v/netCur(t)*num(t.amount)*num(S.cfg.tax)/100)} goes to the tax set-aside.`)}
   else if(d.aedit){const a=acct(d.aedit);if(!a)return;edit={f:'fa',id:a.id};fa.name.value=a.name;fa.type.value=a.type;fa.who.value=a.who;fa.bal.value=bal(a);fa.target.value=num(a.target)||'';
     fa.querySelector('.primary').textContent='Save';fa.querySelector('.cancel').hidden=false;$('#fah').textContent='Edit account';openSheet(fa)}
-  else if(d.cedit){const c=card(d.cedit);if(!c)return;edit={f:'fc',id:c.id};for(const k of['name','who','cut','due','limit','cap'])fc[k].value=c[k]??'';{const lk=shiftM(stmtOf(c,today),-1);fc.prev.value=c.adj&&c.adj[lk]!=null?c.adj[lk]:''}
+  else if(d.cedit){const c=card(d.cedit);if(!c)return;edit={f:'fc',id:c.id};for(const k of['name','who','cut','due','limit','cap'])fc[k].value=c[k]??'';fc.kind.value=c.kind||'card';{const lk=shiftM(stmtOf(c,today),-1);fc.prev.value=c.adj&&c.adj[lk]!=null?c.adj[lk]:''}
     fc.querySelector('.primary').textContent='Save card';fc.querySelector('.cancel').hidden=false;$('#fch').textContent='Edit card';openSheet(fc)}
   else if(d.oedit){const o=S.owed.find(x=>x.id===d.oedit);if(!o)return;const f=$('#foe');f.reset();f.dataset.id=o.id;f.name.value=o.name||'';f.note.value=o.note||'';f.amount.value=num(o.amount);f.who.value=o.who||'a';f.date.value=o.date||today;{const x=o.xid&&S.tx.find(t=>t.id===o.xid);$('#foesrcl').hidden=!x;if(x)f.src.value=x.acct?'a:'+x.acct:'now'}setTimeout(()=>openSheet(f),0)}
   else if(d.redit){const t=S.tx.find(x=>x.id===d.redit);if(!t)return;const f=$('#frp');f.reset();f.dataset.id=t.id;$('#frpw').textContent=`Payment from ${t.client||'them'}`;f.amount.value=num(t.amount);f.date.value=t.date||today;f.acct.innerHTML='<option value="">Cash</option>'+S.accts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');f.acct.value=t.acct||'';setTimeout(()=>openSheet(f),0)}
