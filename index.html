@@ -70,6 +70,8 @@ label{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--mut)}
 .stats div{background:#fff;border-radius:16px;padding:14px 16px}.cc .stats div{background:var(--soft)}
 .stats dt{font-size:13px;color:var(--mut)}.stats dd{margin:2px 0 0;font-weight:800;font-size:22px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
 .stats small{display:block;font-size:12px;color:var(--mut)}
+.seg{display:inline-flex;background:var(--soft);border-radius:99px;padding:4px;gap:4px;justify-self:start}.seg button{border:0;background:transparent;border-radius:99px;padding:6px 16px;min-height:0;font-weight:700;color:var(--mut)}.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(60,40,90,.12)}
+.jst{width:auto;min-width:0;padding:4px 8px;border-radius:99px;font-size:13px;font-weight:700;border:0}.jst.todo{background:#f1ecf6}.jst.doing{background:#dbeafe}.jst.review{background:#fdf0c8}.jst.done{background:#ffe1d4}.jst.paid{background:var(--mint)}
 .ehd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.ehd h3{margin:0}
 .estat{margin:0;background:var(--bg,#fbf3ee);border-radius:14px;padding:12px 14px}.estat dt{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}.estat dt i{width:10px;height:10px;border-radius:3px;display:inline-block}.estat dd{margin:2px 0 4px;font-size:22px;font-weight:800}.estat small{display:block;color:var(--mut);font-size:13px;line-height:1.5}
 .up{color:#1f8a5b;font-weight:700}.down{color:#c0504d;font-weight:700}
@@ -140,8 +142,8 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
     <div class="hside"><div class="row2"><span id="hinl">Came in</span><b class="num" id="hin">₱0</b></div><div class="row2"><span>Spent</span><b class="num" id="hout">₱0</b></div><div class="meter"><i id="leftbar" style="width:0"></i></div><p id="left2" class="lbl" style="color:#5a463d"></p></div>
   </div>
   <div class="kpis" id="kpis"></div>
-  <div class="grid2">
-    <div class="cc"><h3>Which card to use today</h3><div id="ocards"></div></div>
+  <div id="ocards" hidden></div>
+  <div>
     <div class="cc"><h3 id="catsh">Where the money went</h3><div id="catbars"></div></div>
   </div>
   <div class="cc"><h3>Latest activity</h3><ul class="list" id="recent"></ul></div>
@@ -195,8 +197,8 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
 
 <section id="v-cards" class="view band wrap" hidden>
 <div class="vh"><h2>Credit cards</h2><div class="acts"><button class="primary" data-open="fq">+ Card purchase</button><button class="" data-open="fn">Add installment</button><button class="" data-open="fc">Add card</button></div></div>
-  <div class="grid2"><div id="guide" class="cc" hidden></div>
-  <div id="dues" class="cc" hidden></div></div>
+  <div id="guide" hidden></div>
+  <div id="dues" class="cc" style="margin-bottom:20px" hidden></div>
   <div id="install" class="cc" style="margin-bottom:20px"></div>
   <div class="two">
     <div style="display:grid;gap:20px">
@@ -280,6 +282,32 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
     <p class="note" style="margin:0">Client payments in pesos, after platform fees, by the date you got paid. Money still in Wise or PayPal is counted at your usual rate. Unpaid invoices, savings and paybacks are left out.</p>
     <details class="etab"><summary>See the numbers by month</summary><table class="etable"><thead><tr><th>Month</th><th class="num" id="eta"></th><th class="num" id="etb"></th><th class="num">Together</th></tr></thead><tbody id="etbody"></tbody></table></details>
   </div>
+  <div class="cc" id="ctcard" style="margin-bottom:20px">
+    <div class="ehd"><h3>Clients and tasks</h3><div class="row" style="gap:8px;flex-wrap:wrap"><button data-open="fcl">+ Client</button><button class="primary" data-open="fj">+ Task</button></div></div>
+    <dl class="stats" id="ctstats"></dl>
+    <div class="seg"><button type="button" data-ctab="tasks" aria-pressed="true">Tasks</button><button type="button" data-ctab="clients" aria-pressed="false">Clients</button></div>
+    <div id="cttasks"></div><div id="ctclients" hidden></div>
+  </div>
+  <form id="fcl" class="form">
+    <h2 id="fclh">Add a client</h2>
+    <label>Client name<input name="name" maxlength="80" required placeholder="e.g. Acme Studio"></label>
+    <label>Whose client<select name="who" class="psel"></select></label>
+    <div class="row"><label style="flex:1 1 140px">Platform<select name="plat"><option>Upwork</option><option>Fiverr</option><option>Direct client</option><option>Other</option></select></label><label style="flex:1 1 100px">Pays in<select name="cur"><option>USD</option><option>EUR</option><option>PHP</option><option>GBP</option><option>AUD</option><option>CAD</option><option>SGD</option></select></label></div>
+    <label>Contact (optional)<input name="contact" maxlength="120" placeholder="email, Upwork link or handle"></label>
+    <label>Notes (optional)<input name="notes" maxlength="200" placeholder="e.g. pays every Friday"></label>
+    <div class="row"><button class="primary">Add client</button><button type="button" class="cancel" hidden>Cancel</button></div>
+  </form>
+  <form id="fj" class="form">
+    <h2 id="fjh">Add a task</h2>
+    <label>Task<input name="title" maxlength="100" required placeholder="e.g. Logo design, 10 product photos"></label>
+    <label>Client<select name="client" id="jcl"></select></label>
+    <label>Who’s doing it<select name="who" class="psel"></select></label>
+    <div class="row"><label style="flex:2 1 140px">Amount you’ll get<input name="amount" type="number" inputmode="decimal" step="0.01" min="0"></label><label style="flex:1 1 90px">Currency<select name="cur"><option>USD</option><option>EUR</option><option>PHP</option><option>GBP</option><option>AUD</option><option>CAD</option><option>SGD</option></select></label></div>
+    <label>Deadline (optional)<input name="due" type="date"></label>
+    <label>Status<select name="status"><option value="todo">Not started</option><option value="doing">In progress</option><option value="review">Sent for review</option><option value="done">Done, waiting for payment</option><option value="paid">Paid</option></select></label>
+    <label>Notes (optional)<input name="notes" maxlength="200"></label>
+    <div class="row"><button class="primary">Add task</button><button type="button" class="cancel" hidden>Cancel</button></div>
+  </form>
   <div class="two">
     <form id="fi" class="form">
       <h2 id="fih">Log income</h2>
@@ -445,7 +473,8 @@ const sum=(a,f=x=>x.amount)=>a.reduce((s,x)=>s+num(f(x)),0);
 const DEF={mode:'income',a:'Partner A',b:'Partner B',tax:8,pot:15000,cats:[{n:'Rent & utilities',b:25000},{n:'Groceries',b:12000},{n:'Dining out',b:5000},{n:'Transport',b:4000},{n:'Internet & phone',b:3000},{n:'Health',b:3000},{n:'Fun & subscriptions',b:3000},{n:'Events & gifts',b:0},{n:'Family support',b:0},{n:'Other',b:3000}]};
 const RATES={USD:58,EUR:66,GBP:76,AUD:37,CAD:41,SGD:44},FEES={Upwork:10,Fiverr:20,'Direct client':0,Other:0};
 const mergeCfg=d=>({...DEF,...d,cats:Array.isArray(d.cats)?d.cats:DEF.cats,rates:{...RATES,...(d.rates||{})},fees:{...FEES,...(d.fees||{})}});
-const S={tx:[],goals:[],cards:[],inst:[],owed:[],accts:[],wish:[],bills:[],cfg:mergeCfg({})};
+let ctab='tasks';
+const S={tx:[],goals:[],cards:[],inst:[],owed:[],accts:[],wish:[],bills:[],clients:[],jobs:[],cfg:mergeCfg({})};
 let db=null,readOnly=false,edit=null;
 const who=w=>w==='joint'?'Joint':w==='b'?S.cfg.b:S.cfg.a;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -454,9 +483,9 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS='our-money-v1',GK='our-money-github',CK='our-money-cache';
 let gh=null,sha=null,etag=null,ops=[],saving=false,timer=null,localOnly=false,poll=null;
 function setSync(t,c){const s=$('#sync');s.textContent=t;s.className='chip '+(c||'')}
-const KEYS=['tx','goals','cards','inst','owed','accts','wish','bills'];
-const blank=()=>({tx:[],goals:[],cards:[],inst:[],owed:[],accts:[],wish:[],bills:[],cfg:{}});
-const plain=()=>({tx:S.tx,goals:S.goals,cards:S.cards,inst:S.inst,owed:S.owed,accts:S.accts,wish:S.wish,bills:S.bills,cfg:S.cfg});
+const KEYS=['tx','goals','cards','inst','owed','accts','wish','bills','clients','jobs'];
+const blank=()=>({tx:[],goals:[],cards:[],inst:[],owed:[],accts:[],wish:[],bills:[],clients:[],jobs:[],cfg:{}});
+const plain=()=>({tx:S.tx,goals:S.goals,cards:S.cards,inst:S.inst,owed:S.owed,accts:S.accts,wish:S.wish,bills:S.bills,clients:S.clients,jobs:S.jobs,cfg:S.cfg});
 function adopt(d){for(const k of KEYS)S[k]=Array.isArray(d[k])?d[k]:[];S.cfg=mergeCfg(d.cfg||{})}
 function applyOp(d,o){if(o.t==='all'){for(const k of KEYS)d[k]=Array.isArray(o.v[k])?o.v[k].slice():[];d.cfg=o.v.cfg||{};return}
   if(o.t==='cfg'){d.cfg=o.v;return}
@@ -588,7 +617,7 @@ function opts(){
   const p=`<option value="a">${esc(S.cfg.a)}</option><option value="b">${esc(S.cfg.b)}</option>`;
   const c=S.cfg.cats.map(x=>`<option>${esc(x.n)}</option>`).join(''),co=S.cards.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''),ao=S.accts.map(a=>`<option value="a:${esc(a.id)}">${esc(a.name)}</option>`).join('');
   for(const[sel,h]of[['.whosel',w],['.psel',p],['.catsel',c],['.cardsel','<option value="">Cash</option>'+(co?`<optgroup label="Credit cards">${co}</optgroup>`:'')+(ao?`<optgroup label="Debit, bank or e-wallet">${ao}</optgroup>`:'')],['.acsel',S.accts.length?S.accts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join(''):'<option value="">Add an account first</option>'],['.acopt','<option value="">Not tracked</option>'+S.accts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')],['.cardonly',co||'<option value="">Add a card first</option>']])for(const s of $$(sel)){const v=s.value;if(s.dataset.h!==h){s.innerHTML=h;s.dataset.h=h;if(v)s.value=v}}
-  const cl=[...new Set(S.tx.filter(t=>t.kind==='income'&&t.client).map(t=>t.client))].sort().map(c=>`<option value="${esc(c)}">`).join('');if($('#clients').dataset.h!==cl){$('#clients').innerHTML=cl;$('#clients').dataset.h=cl}
+  const cl=[...new Set(S.tx.filter(t=>t.kind==='income'&&t.client).map(t=>t.client).concat(S.clients.map(c=>c.name)))].sort().map(c=>`<option value="${esc(c)}">`).join('');if($('#clients').dataset.h!==cl){$('#clients').innerHTML=cl;$('#clients').dataset.h=cl}
   const dn=[...new Set(S.owed.map(o=>o.name))].sort().map(n=>`<option value="${esc(n)}">`).join('');if($('#debtors').dataset.h!==dn){$('#debtors').innerHTML=dn;$('#debtors').dataset.h=dn}
   const f=$('#xf'),fh=`<option value="">Everyone</option><option value="joint">Joint only</option><option value="a">${esc(S.cfg.a)} only</option><option value="b">${esc(S.cfg.b)} only</option>`;
   if(f.dataset.h!==fh){const v=f.value;f.innerHTML=fh;f.dataset.h=fh;f.value=v}
@@ -637,6 +666,21 @@ function render(){
     else{l={withdraw:'Withdrew cash',transfer:'Moved money',out:'Sent out',deposit:'Deposited',adjust:'Balance corrected'}[t.mt]||'Moved money';sub=[t.from&&nm2(t.from),t.to&&nm2(t.to)].filter(Boolean).join(' → ')+(t.note?` · ${t.note}`:'');v=peso(t.amount);c='mv'}
     return `<li><span class="d">${esc(nice(t.date))}</span><span class="t">${esc(l)}<small>${esc(sub)}</small></span><span class="num amt ${c}">${esc(v)}</span></li>`}).join(''):'<li><span></span><span class="note">Nothing logged yet. Tap “+ Add” to start.</span><span></span></li>';
   drawChart();renderEarn();
+  /* clients and tasks */
+  {const JO=['doing','review','todo','done'],JL={todo:'Not started',doing:'In progress',review:'Sent for review',done:'Done, waiting for payment',paid:'Paid'};
+   const jphp=j=>num(j.amount)*rate(CURS.includes(j.cur)?j.cur:'PHP'),cn=id=>(S.clients.find(c=>c.id===id)||{name:'No client'}).name;
+   const open=S.jobs.filter(j=>j.status!=='paid'),waiting=open.filter(j=>j.status==='done');
+   $('#ctstats').innerHTML=dlh([['Incoming from tasks',peso(sum(open,jphp)),`${open.length} task${open.length===1?'':'s'} not paid yet`],['Done, waiting for payment',peso(sum(waiting,jphp)),`${waiting.length} task${waiting.length===1?'':'s'}`],['Working on now',String(open.filter(j=>j.status==='doing'||j.status==='review').length),'in progress or for review'],['Clients',String(S.clients.length),'in your list']]);
+   const jsel=$('#jcl'),jo='<option value="">No client</option>'+S.clients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(jsel.dataset.h!==jo){const v=jsel.value;jsel.innerHTML=jo;jsel.dataset.h=jo;jsel.value=v}
+   const amtTxt=j=>num(j.amount)?`${esc(money(num(j.amount),CURS.includes(j.cur)?j.cur:'PHP'))}${j.cur&&j.cur!=='PHP'?`<br><small class="note">≈ ${peso(jphp(j))}</small>`:''}`:'<span class="note">—</span>';
+   const jrow=j=>{const late=j.due&&j.due<today&&!['done','paid'].includes(j.status);return `<tr><td><strong>${esc(j.title)}</strong>${j.notes?`<br><small class="note">${esc(j.notes)}</small>`:''}</td><td>${esc(cn(j.client))}</td><td>${esc(who(j.who))}</td><td class="${late?'due-soon':''}">${j.due?esc(nice(j.due))+(late?' · late':''):'—'}</td><td class="num">${amtTxt(j)}</td><td><select class="jst ${esc(j.status)}" data-jst="${esc(j.id)}" aria-label="Status">${Object.entries(JL).map(([k,l])=>`<option value="${k}"${k===j.status?' selected':''}>${l}</option>`).join('')}</select></td><td class="num">${j.status==='done'?`<button class="link" data-jpay="${esc(j.id)}">Got paid</button>`:''}<button class="link" data-jedit="${esc(j.id)}">Edit</button><button class="link" data-del="jobs:${esc(j.id)}">Delete</button></td></tr>`};
+   const thead='<thead><tr><th>Task</th><th>Client</th><th>Who</th><th>Deadline</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>';
+   const ol=open.slice().sort((a,b)=>JO.indexOf(a.status)-JO.indexOf(b.status)||(a.due||'9').localeCompare(b.due||'9')),pl=S.jobs.filter(j=>j.status==='paid').sort((a,b)=>(b.paidOn||b.due||'').localeCompare(a.paidOn||a.due||''));
+   $('#cttasks').innerHTML=(ol.length?`<table class="stack">${thead}<tbody>${ol.map(jrow).join('')}</tbody></table>`:'<p class="empty" style="margin:0">No open tasks. Add what you’re working on, the client and how much you’ll get, then change the status as you go.</p>')+(pl.length?`<details><summary>Paid tasks (${pl.length})</summary><table class="stack">${thead}<tbody>${pl.map(jrow).join('')}</tbody></table></details>`:'');
+   const yr=month.slice(0,4);
+   $('#ctclients').innerHTML=S.clients.length?`<table class="stack"><thead><tr><th>Client</th><th>Platform</th><th>Whose</th><th class="num">Open tasks</th><th class="num">Incoming</th><th class="num">Earned in ${esc(yr)}</th><th></th></tr></thead><tbody>${S.clients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{const oj=open.filter(j=>j.client===c.id),ern=sum(S.tx.filter(t=>t.kind==='income'&&!t.src&&t.status!=='pending'&&(t.client||'').trim().toLowerCase()===c.name.trim().toLowerCase()&&inM(t,yr)),incPHP);
+     return `<tr><td><strong>${esc(c.name)}</strong>${c.contact?`<br><small class="note">${esc(c.contact)}</small>`:''}${c.notes?`<br><small class="note">${esc(c.notes)}</small>`:''}</td><td>${esc(c.plat||'—')} · ${esc(c.cur||'USD')}</td><td>${esc(who(c.who))}</td><td class="num">${oj.length}</td><td class="num">${peso(sum(oj,jphp))}</td><td class="num">${peso(ern)}</td><td class="num"><button class="link" data-cledit="${esc(c.id)}">Edit</button><button class="link" data-del="clients:${esc(c.id)}">Delete</button></td></tr>`}).join('')}</tbody></table>`:'<p class="empty" style="margin:0">No clients yet. Add each client once, with their platform and currency, then pick them when you add a task.</p>';
+   $('#cttasks').hidden=ctab!=='tasks';$('#ctclients').hidden=ctab!=='clients';for(const x of $$('[data-ctab]'))x.setAttribute('aria-pressed',x.dataset.ctab===ctab)}
   /* all installments */
   {const rows=S.inst.filter(i=>i.start).map(i=>{const c=card(i.card),open=c?stmtOf(c,today):today.slice(0,7),N=num(i.months),cur=mdiff(i.start,open)+1,left=Math.max(0,N-Math.max(0,cur-1)),mo=instMo(i);return{i,c,N,cur,left,mo,amt:mo*left,end:shiftM(i.start,N-1)}}).sort((a,b)=>(a.left===0)-(b.left===0)||a.end.localeCompare(b.end));
    const act=rows.filter(r=>r.left>0),fin=rows.filter(r=>r.left===0),thisBill=sum(act.filter(r=>r.cur>=1&&r.cur<=r.N),r=>r.mo);
@@ -685,7 +729,7 @@ function render(){
     ${rl.length?`<div><strong>Average rate you actually got</strong><ul class="mini">${rl.map(([k,v])=>`<li><span>${esc(k)}</span><span>₱${v.toFixed(2)}</span></li>`).join('')}</ul></div>`:''}`:`<p class="empty">Totals by platform and client show up once income is in pesos.</p>`;
   /* cards */
   const gd=cardGuide(),best=gd.find(x=>x.st!=='stop'),gL={ok:'OK to use',low:'Almost at your limit',stop:'Stop using'};
-  $('#guide').hidden=$('#dues').hidden=!S.cards.length;
+  $('#dues').hidden=!S.cards.length;
   const onBill=(c,K)=>S.tx.filter(t=>t.kind==='expense'&&t.card===c.id&&t.date&&stmtOf(c,t.date)===K).concat(instRows(K).filter(t=>t.card===c.id));
   const catTxt=l=>{const m={};for(const t of l)m[t.cat]=(m[t.cat]||0)+num(t.amount);return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`${esc(k)} ${peso(v)}`).join(' · ')};
   if(S.cards.length){const rows=[];for(const c of S.cards){const s=cardState(c);for(const u of s.unpaid)rows.push({c,K:u.K,due:u.due,cut:closeD(c,u.K),a:u.rem,st:'Closed, unpaid',l:onBill(c,u.K)});rows.push({c,K:s.open,due:dueD(c,s.open),cut:closeD(c,s.open),a:s.oa,st:'Still adding',l:onBill(c,s.open)})}
@@ -714,7 +758,7 @@ function render(){
   const ogr={};for(const o of S.owed.filter(o=>oRem(o)>0))(ogr[o.name]=ogr[o.name]||[]).push(o);
   const settled=S.owed.filter(o=>!(oRem(o)>0)).sort((a,b)=>b.date.localeCompare(a.date));
   $('#ostats').innerHTML=dlh([['Owed to you now',peso(owedLeft),`${owedN} ${owedN===1?'person':'people'}`],['Due to you now',peso(sum(S.owed,oDue)),'from installment plans'],[`Paid back in ${mName(month,1)}`,peso(sum(S.tx.filter(t=>t.src==='repay'&&inM(t,month)),incPHP)),'counts as money in'],[`Lent in ${mName(month,1)}`,peso(sum(S.owed.filter(o=>inM(o,month)),o=>o.amount)),'']]);
-  $('#ol').innerHTML=(Object.entries(ogr).sort((a,b)=>sum(b[1],oRem)-sum(a[1],oRem)).map(([n,l])=>`<div class="cc"><h3>${esc(n)}<span class="v" style="margin-left:auto">${peso(sum(l,oRem))} owed</span></h3>${l.sort((a,b)=>a.date.localeCompare(b.date)).map(o=>{const p=oPlan(o),du=oDue(o),mo=p?oMo(o):0,pc=p?Math.min(num(p.months),Math.floor(num(o.back)/mo+0.001)):0;return `<div class="prow"><span>${o.note?`<strong>${esc(o.note)}</strong> · `:''}<strong>${peso(oRem(o))}</strong> left${num(o.back)?` of ${peso(o.amount)}`:''} · ${esc(nice(o.date))}, lent by ${esc(who(o.who))}${o.iid?' · on our card':''}${p?`<br><span class="note">${peso(mo)} a month for ${esc(num(p.months))} months · ${pc} of ${esc(num(p.months))} paid</span> <span class="${du>mo+0.009?'due-soon':''}">${du>mo+0.009?`· behind, ${peso(du)} due now`:du>0?`· ${peso(du)} due this month`:'· up to date'}</span>`:''}</span><input type="number" min="0.01" step="0.01" placeholder="${du||oRem(o)}" aria-label="Amount paid back" data-backin="${esc(o.id)}"><button class="primary" data-back="${esc(o.id)}"${readOnly?' disabled':''}>Paid back</button><button class="link" data-odel="${esc(o.id)}">Delete</button></div>`}).join('')}</div>`).join('')||'<p class="empty">Nobody owes you anything right now. When someone borrows money, add it here.</p>')+
+  $('#ol').innerHTML=(Object.entries(ogr).sort((a,b)=>sum(b[1],oRem)-sum(a[1],oRem)).map(([n,l])=>`<div class="cc"><h3>${esc(n)}<span class="v" style="margin-left:auto">${peso(sum(l,oRem))} owed</span></h3>${l.sort((a,b)=>a.date.localeCompare(b.date)).map(o=>{const p=oPlan(o),du=oDue(o),mo=p?oMo(o):0,pc=p?Math.min(num(p.months),Math.floor(num(o.back)/mo+0.001)):0;return `<div class="prow"><span>${o.note?`<strong>${esc(o.note)}</strong> · `:''}<strong>${peso(oRem(o))}</strong> left${num(o.back)?` of ${peso(o.amount)}`:''} · ${esc(nice(o.date))}, lent by ${esc(who(o.who))}${o.iid?' · on our card':''}${(()=>{const lg=S.tx.filter(t=>t.src==='repay'&&t.owed===o.id).sort((a,b)=>a.date.localeCompare(b.date));return lg.length?`<ul class="pplist">${lg.map(t=>`<li><span>Paid ${esc(nice(t.date))}</span><span>${peso(incPHP(t))} <button class="link" data-rundo="${esc(t.id)}">Undo</button></span></li>`).join('')}</ul>`:`<br><span class="note">No payments logged yet.</span>`})()}</span><input type="number" min="0.01" step="0.01" placeholder="Amount" aria-label="Amount paid back" data-backin="${esc(o.id)}"><input type="date" value="${today}" style="width:150px;flex:none" aria-label="Date paid" data-backdt="${esc(o.id)}"><button class="primary" data-back="${esc(o.id)}"${readOnly?' disabled':''}>Paid back</button><button class="link" data-odel="${esc(o.id)}">Delete</button></div>`}).join('')}</div>`).join('')||'<p class="empty">Nobody owes you anything right now. When someone borrows money, add it here.</p>')+
     (settled.length?`<details><summary>Settled (${settled.length})</summary><ul class="mini">${settled.map(o=>`<li><span>${esc(o.name)} · ${peso(o.amount)} · lent ${esc(nice(o.date))}</span><button class="link" data-odel="${esc(o.id)}">Delete</button></li>`).join('')}</ul></details>`:'');
   /* money */
   const liq=sum(S.accts.filter(a=>a.type!=='fund'),bal),fun=sum(S.accts.filter(a=>a.type==='fund'),bal),mv=S.tx.filter(t=>t.kind==='move'&&inM(t,month));
@@ -831,6 +875,21 @@ $('#fp').onsubmit=async e=>{e.preventDefault();const f=e.target;
   if(await put('tx',{id:uid(),kind:'pot',amount:amt(f.amount.value),who:f.who.value,date:f.date.value})){f.amount.value='';closeSheet();toast('Contribution added.')}};
 const fc=$('#fc'),resetFc=()=>{fc.reset();edit=null;fc.querySelector('.primary').textContent='Add card';fc.querySelector('.cancel').hidden=true;$('#fch').textContent='Add a credit card'};
 fc.querySelector('.cancel').onclick=resetFc;
+const fcl=$('#fcl'),fj=$('#fj');
+function resetFcl(){fcl.reset();if(edit&&edit.f==='fcl')edit=null;fcl.querySelector('.primary').textContent='Add client';fcl.querySelector('.cancel').hidden=true;$('#fclh').textContent='Add a client'}
+function resetFj(){fj.reset();if(edit&&edit.f==='fj')edit=null;fj.querySelector('.primary').textContent='Add task';fj.querySelector('.cancel').hidden=true;$('#fjh').textContent='Add a task'}
+fcl.querySelector('.cancel').onclick=()=>{resetFcl();closeSheet()};fj.querySelector('.cancel').onclick=()=>{resetFj();closeSheet()};
+fcl.onsubmit=async e=>{e.preventDefault();const f=e.target,was=edit&&edit.f==='fcl',old=was&&S.clients.find(x=>x.id===edit.id);
+  const c={...(old||{}),id:was?edit.id:uid(),name:f.name.value.trim(),who:f.who.value,plat:f.plat.value,cur:f.cur.value,contact:f.contact.value.trim(),notes:f.notes.value.trim()};
+  if(await put('clients',c)){resetFcl();closeSheet();toast(was?'Client updated.':`${c.name} added to your clients.`)}};
+fj.client.onchange=()=>{const c=S.clients.find(x=>x.id===fj.client.value);if(c){if(c.cur)fj.cur.value=c.cur;if(c.who)fj.who.value=c.who}};
+fj.onsubmit=async e=>{e.preventDefault();const f=e.target,was=edit&&edit.f==='fj',old=was&&S.jobs.find(x=>x.id===edit.id);
+  const j={...(old||{}),id:was?edit.id:uid(),title:f.title.value.trim(),client:f.client.value,who:f.who.value,amount:amt(f.amount.value),cur:f.cur.value,due:f.due.value,status:f.status.value,notes:f.notes.value.trim()};
+  if(j.status==='paid'&&!(old&&old.status==='paid'))j.paidOn=today;
+  if(await put('jobs',j)){resetFj();closeSheet();toast(was?'Task updated.':'Task added.')}};
+async function jobPaid(j){if(!(await put('jobs',{...j,status:'paid',paidOn:today})))return;const c=S.clients.find(x=>x.id===j.client),f=$('#fi');resetForm(f,'Save income');
+  setTimeout(()=>{f.src.value='';f.src.dispatchEvent(new Event('change',{bubbles:true}));if(num(j.amount))f.amount.value=num(j.amount);if(CURS.includes(j.cur))f.cur.value=j.cur;if(j.who)f.who.value=j.who;f.client.value=c?c.name:j.title;if(c&&c.plat){f.plat.value=c.plat;f.fee.value=num(S.cfg.fees[c.plat])}f.date.value=today;updEst();openSheet(f)},0);toast('Marked paid. Check the amount and save it as income.')}
+document.addEventListener('change',async e=>{const sel=e.target;if(!sel.dataset||!sel.dataset.jst)return;const j=S.jobs.find(x=>x.id===sel.dataset.jst);if(!j)return;if(sel.value==='paid')return jobPaid(j);await put('jobs',{...j,status:sel.value})});
 const fb=$('#fb');
 function updFb(){const t=fb.type.value,rep=t==='bill'?fb.rep.value:'months',m=Math.max(1,Math.round(num(fb.months.value))||1);
   $('#fbprov').hidden=t!=='later';$('#fbrepw').hidden=t!=='bill';$('#fbmw').hidden=rep!=='months';$('#fbtw').hidden=rep!=='months';
@@ -904,6 +963,10 @@ for(const f of $$('#fx,#fi'))f.querySelector('.cancel').onclick=()=>resetForm(f,
 document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addbtn'))$('#addmenu').hidden=true;
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.open){const f=$('#'+d.open);if(edit&&edit.f===d.open){const c=f.querySelector('.cancel');if(c)c.click()}if(d.open==='fb'){resetFb();fb.type.value=d.btype||'bill';if(d.btype==='later'){fb.months.value=3;fb.start.value=shiftM(month,1);const oc=[...fb.cat.options].find(o=>/shop/i.test(o.value))||[...fb.cat.options].find(o=>o.value==='Other');if(oc)fb.cat.value=oc.value}updFb()}setTimeout(()=>openSheet(f),0);return}
+  if(d.ctab){ctab=d.ctab;render();return}
+  if(d.jpay){const j=S.jobs.find(x=>x.id===d.jpay);if(j)jobPaid(j);return}
+  if(d.jedit){const j=S.jobs.find(x=>x.id===d.jedit);if(!j)return;resetFj();edit={f:'fj',id:j.id};for(const k of['title','client','who','amount','cur','due','status','notes'])if(j[k]!=null)fj[k].value=j[k];fj.querySelector('.primary').textContent='Save task';fj.querySelector('.cancel').hidden=false;$('#fjh').textContent='Edit task';setTimeout(()=>openSheet(fj),0);return}
+  if(d.cledit){const c=S.clients.find(x=>x.id===d.cledit);if(!c)return;resetFcl();edit={f:'fcl',id:c.id};for(const k of['name','who','plat','cur','contact','notes'])if(c[k]!=null)fcl[k].value=c[k];fcl.querySelector('.primary').textContent='Save client';fcl.querySelector('.cancel').hidden=false;$('#fclh').textContent='Edit client';setTimeout(()=>openSheet(fcl),0);return}
   if(d.bedit){const x=S.bills.find(y=>y.id===d.bedit);if(!x)return;resetFb();edit={f:'fb',id:x.id};fb.type.value=x.type||'bill';for(const k of['name','prov','amount','day','rep','cat','who','card','months','start'])if(x[k]!=null&&x[k]!=='')fb[k].value=x[k];if(x.rep==='months')fb.total.value=amt(num(x.amount)*num(x.months));updFb();fb.querySelector('.primary').textContent='Save';fb.querySelector('.cancel').hidden=false;$('#fbh').textContent='Edit';setTimeout(()=>openSheet(fb),0);return}
   if(d.bpay){const x=S.bills.find(y=>y.id===d.bpay);if(!x)return;const row=b.closest('.bill'),inp=row.querySelector('[data-max]'),mx=num(inp.dataset.max),v0=amt(inp.value),v=Math.min(v0,mx),dt=row.querySelector('input[type=date]').value||today;if(!(v>0)){inp.focus();return toast('Type how much you’re paying now, or tap All.')}
     const cd=x.card||'';
@@ -912,7 +975,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addb
   if(d.wedit){const w=S.wish.find(x=>x.id===d.wedit);if(!w)return;edit={f:'fw',id:w.id};for(const k of['name','price','who','pri','due','link','acct','saved'])fw[k].value=w[k]??'';fw.querySelector('.primary').textContent='Save';fw.querySelector('.cancel').hidden=false;$('#fwh').textContent='Edit wishlist item';openSheet(fw);return}
   if(d.wdep||d.wwd){const id=d.wdep||d.wwd,w=S.wish.find(x=>x.id===id),i=$(`[data-wamt="${CSS.escape(id)}"]`),v=amt(i.value);if(!w||!v)return i.focus();await put('wish',{...w,saved:Math.max(0,amt(num(w.saved)+(d.wdep?v:-v)))});return}
   if(d.wbuy){const w=S.wish.find(x=>x.id===d.wbuy);if(!w)return;if(await put('wish',{...w,status:'bought',bought:today})){const f=$('#fx');resetForm(f,'Add expense');setTimeout(()=>{f.amount.value=num(w.price);f.note.value=w.name;f.date.value=today;openSheet(f)},0);toast(`Yay, ${w.name}! Log what you paid so it counts in your budget.`)}return}
-  if(d.del){const[col,id]=d.del.split(':');remove(col,id,{goals:'Goal',cards:'Card',inst:'Installment',owed:'Loan',accts:'Account',wish:'Wishlist item',bills:'Payment'}[col]||'Entry')}
+  if(d.del){const[col,id]=d.del.split(':');remove(col,id,{goals:'Goal',cards:'Card',inst:'Installment',owed:'Loan',accts:'Account',wish:'Wishlist item',bills:'Payment',clients:'Client',jobs:'Task'}[col]||'Entry')}
   else if(d.edit){const t=S.tx.find(x=>x.id===d.edit);if(!t)return;const f=t.kind==='expense'?$('#fx'):$('#fi');edit={f:f.id,id:t.id};
     for(const k of['amount','cat','who','card','date','note','client','status','via','php','src','acct'])if(f[k])f[k].value=t[k]??'';
     if(f.id==='fx')f.card.value=t.acct?'a:'+t.acct:(t.card||'');
@@ -926,8 +989,9 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addb
     fa.querySelector('.primary').textContent='Save';fa.querySelector('.cancel').hidden=false;$('#fah').textContent='Edit account';openSheet(fa)}
   else if(d.cedit){const c=card(d.cedit);if(!c)return;edit={f:'fc',id:c.id};for(const k of['name','who','cut','due','limit','cap'])fc[k].value=c[k]??'';{const lk=shiftM(stmtOf(c,today),-1);fc.prev.value=c.adj&&c.adj[lk]!=null?c.adj[lk]:''}
     fc.querySelector('.primary').textContent='Save card';fc.querySelector('.cancel').hidden=false;$('#fch').textContent='Edit card';openSheet(fc)}
-  else if(d.back){const o=S.owed.find(x=>x.id===d.back),i=$(`[data-backin="${CSS.escape(d.back)}"]`);if(!o)return;const v=i.value===''?(oDue(o)||oRem(o)):Math.min(oRem(o),amt(i.value));if(!(v>0))return;
-    if(await put('owed',{...o,back:amt(num(o.back)+v)})){await put('tx',{id:uid(),kind:'income',src:'repay',amount:v,cur:'PHP',fee:0,php:null,who:o.who==='b'?'b':'a',client:o.name,date:today,status:'paid',owed:o.id});toast(`${peso(v)} paid back by ${o.name}. It counts as money in this month.`)}}
+  else if(d.rundo){const t=S.tx.find(x=>x.id===d.rundo),o=t&&S.owed.find(x=>x.id===t.owed);if(!t)return;if(o)await put('owed',{...o,back:Math.max(0,amt(num(o.back)-num(t.amount)))});if(await del('tx',t.id))toast(`Payment of ${peso(t.amount)} removed.`)}
+  else if(d.back){const o=S.owed.find(x=>x.id===d.back),i=$(`[data-backin="${CSS.escape(d.back)}"]`);if(!o)return;const v=Math.min(oRem(o),amt(i.value)),dt=($(`[data-backdt="${CSS.escape(d.back)}"]`)||{}).value||today;if(!(v>0)){i.focus();return toast('Type how much was paid back.')}
+    if(await put('owed',{...o,back:amt(num(o.back)+v)})){await put('tx',{id:uid(),kind:'income',src:'repay',amount:v,cur:'PHP',fee:0,php:null,who:o.who==='b'?'b':'a',client:o.name,date:dt,status:'paid',owed:o.id});toast(`${peso(v)} paid back by ${o.name}. It counts as money in this month.`)}}
   else if(d.odel){const o=S.owed.find(x=>x.id===d.odel);if(!o)return;const x=o.xid&&S.tx.find(t=>t.id===o.xid),ii=o.iid&&S.inst.find(t=>t.id===o.iid);
     if(await del('owed',o.id)){if(x)await del('tx',x.id);if(ii)await del('inst',ii.id);toast('Loan deleted.',async()=>{await put('owed',o);if(x)await put('tx',x);if(ii)await put('inst',ii)})}}
   else if(d.payall){const i=b.closest('.prow,.bill').querySelector('[data-max]');i.value=i.dataset.max;i.focus()}
@@ -936,7 +1000,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addb
   else if(d.dep||d.wd){const id=d.dep||d.wd,g=S.goals.find(x=>x.id===id),i=$(`[data-amt="${CSS.escape(id)}"]`),v=amt(i.value);if(!g||!v)return i.focus();
     if(await put('goals',{...g,saved:Math.max(0,amt(num(g.saved)+(d.dep?v:-v)))}))i.value=''}
   else if('rmcat' in d)b.closest('tr').remove()});
-$('#bcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'our-money',v:1,tx:S.tx,goals:S.goals,cards:S.cards,inst:S.inst,owed:S.owed,accts:S.accts,wish:S.wish,bills:S.bills,cfg:S.cfg}));toast('All data copied. Paste it somewhere safe, or into Import on your website.')}catch(e){toast('Copy was blocked by the browser.')}};
+$('#bcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({app:'our-money',v:1,tx:S.tx,goals:S.goals,cards:S.cards,inst:S.inst,owed:S.owed,accts:S.accts,wish:S.wish,bills:S.bills,clients:S.clients,jobs:S.jobs,cfg:S.cfg}));toast('All data copied. Paste it somewhere safe, or into Import on your website.')}catch(e){toast('Copy was blocked by the browser.')}};
 function ghInfo(){$('#ghinfo').textContent=gh?`Connected to ${gh.repo}. Every change is saved to data.json in that repository, so its history doubles as a backup.`:'Not syncing: this budget is saved in this browser only.';
   $('#ghbtns').innerHTML=gh?'<button type="button" id="ghnow">Sync now</button><button type="button" id="ghoff">Disconnect this device</button>':'<button type="button" id="ghon" class="primary">Connect to GitHub</button>'}
 let offArm=0,impArm=0;
