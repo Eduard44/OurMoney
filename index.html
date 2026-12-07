@@ -356,6 +356,24 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px}a{color:inherit}
       <p class="note" id="onote" style="margin:0"></p>
       <div class="row"><button class="primary">Add</button></div>
     </form>
+    <form id="foe" class="form">
+      <h2>Edit what they owe</h2>
+      <label>Who owes it<input name="name" maxlength="40" required></label>
+      <label>What for<input name="note" maxlength="80"></label>
+      <label>Total amount (₱)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+      <label>Lent by<select name="who" class="psel"></select></label>
+      <label>Date<input name="date" type="date" required></label>
+      <div class="row"><button class="primary">Save</button></div>
+      <button type="button" class="link" id="foedel" style="justify-self:start;color:#c0504d">Cancelled? Delete this loan</button>
+    </form>
+    <form id="frp" class="form">
+      <h2>Edit payment</h2>
+      <p class="note" id="frpw" style="margin:0"></p>
+      <label>Amount paid (₱)<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+      <label>Date paid<input name="date" type="date" required></label>
+      <div class="row"><button class="primary">Save</button></div>
+      <button type="button" class="link" id="frpdel" style="justify-self:start;color:#c0504d">Cancelled? Delete this payment</button>
+    </form>
     <div><dl class="stats" id="ostats"></dl><div id="ol" style="display:grid;gap:16px;margin-top:24px"></div></div>
   </div>
 </section>
@@ -758,8 +776,8 @@ function render(){
   const ogr={};for(const o of S.owed.filter(o=>oRem(o)>0))(ogr[o.name]=ogr[o.name]||[]).push(o);
   const settled=S.owed.filter(o=>!(oRem(o)>0)).sort((a,b)=>b.date.localeCompare(a.date));
   $('#ostats').innerHTML=dlh([['Owed to you now',peso(owedLeft),`${owedN} ${owedN===1?'person':'people'}`],['Due to you now',peso(sum(S.owed,oDue)),'from installment plans'],[`Paid back in ${mName(month,1)}`,peso(sum(S.tx.filter(t=>t.src==='repay'&&inM(t,month)),incPHP)),'counts as money in'],[`Lent in ${mName(month,1)}`,peso(sum(S.owed.filter(o=>inM(o,month)),o=>o.amount)),'']]);
-  $('#ol').innerHTML=(Object.entries(ogr).sort((a,b)=>sum(b[1],oRem)-sum(a[1],oRem)).map(([n,l])=>`<div class="cc"><h3>${esc(n)}<span class="v" style="margin-left:auto">${peso(sum(l,oRem))} owed</span></h3>${l.sort((a,b)=>a.date.localeCompare(b.date)).map(o=>{const p=oPlan(o),du=oDue(o),mo=p?oMo(o):0,pc=p?Math.min(num(p.months),Math.floor(num(o.back)/mo+0.001)):0;return `<div class="prow"><span>${o.note?`<strong>${esc(o.note)}</strong> · `:''}<strong>${peso(oRem(o))}</strong> left${num(o.back)?` of ${peso(o.amount)}`:''} · ${esc(nice(o.date))}, lent by ${esc(who(o.who))}${o.iid?' · on our card':''}${(()=>{const lg=S.tx.filter(t=>t.src==='repay'&&t.owed===o.id).sort((a,b)=>a.date.localeCompare(b.date));return lg.length?`<ul class="pplist">${lg.map(t=>`<li><span>Paid ${esc(nice(t.date))}</span><span>${peso(incPHP(t))} <button class="link" data-rundo="${esc(t.id)}">Undo</button></span></li>`).join('')}</ul>`:`<br><span class="note">No payments logged yet.</span>`})()}</span><input type="number" min="0.01" step="0.01" placeholder="Amount" aria-label="Amount paid back" data-backin="${esc(o.id)}"><input type="date" value="${today}" style="width:150px;flex:none" aria-label="Date paid" data-backdt="${esc(o.id)}"><button class="primary" data-back="${esc(o.id)}"${readOnly?' disabled':''}>Paid back</button><button class="link" data-odel="${esc(o.id)}">Delete</button></div>`}).join('')}</div>`).join('')||'<p class="empty">Nobody owes you anything right now. When someone borrows money, add it here.</p>')+
-    (settled.length?`<details><summary>Settled (${settled.length})</summary><ul class="mini">${settled.map(o=>`<li><span>${esc(o.name)} · ${peso(o.amount)} · lent ${esc(nice(o.date))}</span><button class="link" data-odel="${esc(o.id)}">Delete</button></li>`).join('')}</ul></details>`:'');
+  $('#ol').innerHTML=(Object.entries(ogr).sort((a,b)=>sum(b[1],oRem)-sum(a[1],oRem)).map(([n,l])=>`<div class="cc"><h3>${esc(n)}<span class="v" style="margin-left:auto">${peso(sum(l,oRem))} owed</span></h3>${l.sort((a,b)=>a.date.localeCompare(b.date)).map(o=>{const p=oPlan(o),du=oDue(o),mo=p?oMo(o):0,pc=p?Math.min(num(p.months),Math.floor(num(o.back)/mo+0.001)):0;return `<div class="prow"><span>${o.note?`<strong>${esc(o.note)}</strong> · `:''}<strong>${peso(oRem(o))}</strong> left${num(o.back)?` of ${peso(o.amount)}`:''} · ${esc(nice(o.date))}, lent by ${esc(who(o.who))}${o.iid?' · on our card':''}${(()=>{const lg=S.tx.filter(t=>t.src==='repay'&&t.owed===o.id).sort((a,b)=>a.date.localeCompare(b.date));return lg.length?`<ul class="pplist">${lg.map(t=>`<li><span>Paid ${esc(nice(t.date))}</span><span>${peso(incPHP(t))} <button class="link" data-redit="${esc(t.id)}">Edit</button><button class="link" data-rundo="${esc(t.id)}">Delete</button></span></li>`).join('')}</ul>`:`<br><span class="note">No payments logged yet.</span>`})()}</span><input type="number" min="0.01" step="0.01" placeholder="Amount" aria-label="Amount paid back" data-backin="${esc(o.id)}"><input type="date" value="${today}" style="width:150px;flex:none" aria-label="Date paid" data-backdt="${esc(o.id)}"><button class="primary" data-back="${esc(o.id)}"${readOnly?' disabled':''}>Paid back</button><button class="link" data-oedit="${esc(o.id)}">Edit</button><button class="link" data-odel="${esc(o.id)}">Delete</button></div>`}).join('')}</div>`).join('')||'<p class="empty">Nobody owes you anything right now. When someone borrows money, add it here.</p>')+
+    (settled.length?`<details><summary>Settled (${settled.length})</summary><ul class="mini">${settled.map(o=>`<li><span>${esc(o.name)} · ${peso(o.amount)} · lent ${esc(nice(o.date))}</span><span><button class="link" data-oedit="${esc(o.id)}">Edit</button><button class="link" data-odel="${esc(o.id)}">Delete</button></span></li>`).join('')}</ul></details>`:'');
   /* money */
   const liq=sum(S.accts.filter(a=>a.type!=='fund'),bal),fun=sum(S.accts.filter(a=>a.type==='fund'),bal),mv=S.tx.filter(t=>t.kind==='move'&&inM(t,month));
   $('#mstats').innerHTML=dlh([['Banks, e-wallets & cash',peso(liq),`${S.accts.filter(a=>a.type!=='fund').length} accounts`],['Funds',peso(fun),'money set aside'],['Everything together',peso(liq+fun),''],[`Withdrawn in ${mName(month,1)}`,peso(sum(mv.filter(t=>t.mt==='withdraw'),t=>t.amount)),`${peso(sum(mv.filter(t=>t.mt==='out'),t=>t.amount))} sent out`]]);
@@ -890,6 +908,18 @@ fj.onsubmit=async e=>{e.preventDefault();const f=e.target,was=edit&&edit.f==='fj
 async function jobPaid(j){if(!(await put('jobs',{...j,status:'paid',paidOn:today})))return;const c=S.clients.find(x=>x.id===j.client),f=$('#fi');resetForm(f,'Save income');
   setTimeout(()=>{f.src.value='';f.src.dispatchEvent(new Event('change',{bubbles:true}));if(num(j.amount))f.amount.value=num(j.amount);if(CURS.includes(j.cur))f.cur.value=j.cur;if(j.who)f.who.value=j.who;f.client.value=c?c.name:j.title;if(c&&c.plat){f.plat.value=c.plat;f.fee.value=num(S.cfg.fees[c.plat])}f.date.value=today;updEst();openSheet(f)},0);toast('Marked paid. Check the amount and save it as income.')}
 document.addEventListener('change',async e=>{const sel=e.target;if(!sel.dataset||!sel.dataset.jst)return;const j=S.jobs.find(x=>x.id===sel.dataset.jst);if(!j)return;if(sel.value==='paid')return jobPaid(j);await put('jobs',{...j,status:sel.value})});
+async function delOwed(o){const x=o.xid&&S.tx.find(t=>t.id===o.xid),ii=o.iid&&S.inst.find(t=>t.id===o.iid);
+  if(await del('owed',o.id)){if(x)await del('tx',x.id);if(ii)await del('inst',ii.id);toast(`${o.name}’s loan deleted.`,async()=>{await put('owed',o);if(x)await put('tx',x);if(ii)await put('inst',ii)})}}
+async function delRepay(t){const o=S.owed.find(x=>x.id===t.owed);if(o)await put('owed',{...o,back:Math.max(0,amt(num(o.back)-num(t.amount)))});if(await del('tx',t.id))toast(`Payment of ${peso(t.amount)} deleted.`)}
+$('#foe').onsubmit=async e=>{e.preventDefault();const f=e.target,o=S.owed.find(x=>x.id===f.dataset.id);if(!o)return closeSheet();
+  const n={...o,name:f.name.value.trim(),note:f.note.value.trim(),amount:amt(f.amount.value),who:f.who.value,date:f.date.value};
+  if(await put('owed',n)){const x=o.xid&&S.tx.find(t=>t.id===o.xid);if(x&&num(x.amount)!==n.amount)await put('tx',{...x,amount:n.amount});
+    if(n.name!==o.name)for(const t of S.tx.filter(t=>t.src==='repay'&&t.owed===o.id))await put('tx',{...t,client:n.name});
+    closeSheet();toast('Saved.')}};
+$('#foedel').onclick=async()=>{const o=S.owed.find(x=>x.id===$('#foe').dataset.id);closeSheet();if(o)await delOwed(o)};
+$('#frp').onsubmit=async e=>{e.preventDefault();const f=e.target,t=S.tx.find(x=>x.id===f.dataset.id);if(!t)return closeSheet();const v=amt(f.amount.value),o=S.owed.find(x=>x.id===t.owed);
+  if(await put('tx',{...t,amount:v,date:f.date.value})){if(o)await put('owed',{...o,back:Math.max(0,amt(num(o.back)+v-num(t.amount)))});closeSheet();toast('Payment updated.')}};
+$('#frpdel').onclick=async()=>{const t=S.tx.find(x=>x.id===$('#frp').dataset.id);closeSheet();if(t)await delRepay(t)};
 const fb=$('#fb');
 function updFb(){const t=fb.type.value,rep=t==='bill'?fb.rep.value:'months',m=Math.max(1,Math.round(num(fb.months.value))||1);
   $('#fbprov').hidden=t!=='later';$('#fbrepw').hidden=t!=='bill';$('#fbmw').hidden=rep!=='months';$('#fbtw').hidden=rep!=='months';
@@ -989,7 +1019,9 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addb
     fa.querySelector('.primary').textContent='Save';fa.querySelector('.cancel').hidden=false;$('#fah').textContent='Edit account';openSheet(fa)}
   else if(d.cedit){const c=card(d.cedit);if(!c)return;edit={f:'fc',id:c.id};for(const k of['name','who','cut','due','limit','cap'])fc[k].value=c[k]??'';{const lk=shiftM(stmtOf(c,today),-1);fc.prev.value=c.adj&&c.adj[lk]!=null?c.adj[lk]:''}
     fc.querySelector('.primary').textContent='Save card';fc.querySelector('.cancel').hidden=false;$('#fch').textContent='Edit card';openSheet(fc)}
-  else if(d.rundo){const t=S.tx.find(x=>x.id===d.rundo),o=t&&S.owed.find(x=>x.id===t.owed);if(!t)return;if(o)await put('owed',{...o,back:Math.max(0,amt(num(o.back)-num(t.amount)))});if(await del('tx',t.id))toast(`Payment of ${peso(t.amount)} removed.`)}
+  else if(d.oedit){const o=S.owed.find(x=>x.id===d.oedit);if(!o)return;const f=$('#foe');f.reset();f.dataset.id=o.id;f.name.value=o.name||'';f.note.value=o.note||'';f.amount.value=num(o.amount);f.who.value=o.who||'a';f.date.value=o.date||today;setTimeout(()=>openSheet(f),0)}
+  else if(d.redit){const t=S.tx.find(x=>x.id===d.redit);if(!t)return;const f=$('#frp');f.reset();f.dataset.id=t.id;$('#frpw').textContent=`Payment from ${t.client||'them'}`;f.amount.value=num(t.amount);f.date.value=t.date||today;setTimeout(()=>openSheet(f),0)}
+  else if(d.rundo){const t=S.tx.find(x=>x.id===d.rundo);if(t)await delRepay(t)}
   else if(d.back){const o=S.owed.find(x=>x.id===d.back),i=$(`[data-backin="${CSS.escape(d.back)}"]`);if(!o)return;const v=Math.min(oRem(o),amt(i.value)),dt=($(`[data-backdt="${CSS.escape(d.back)}"]`)||{}).value||today;if(!(v>0)){i.focus();return toast('Type how much was paid back.')}
     if(await put('owed',{...o,back:amt(num(o.back)+v)})){await put('tx',{id:uid(),kind:'income',src:'repay',amount:v,cur:'PHP',fee:0,php:null,who:o.who==='b'?'b':'a',client:o.name,date:dt,status:'paid',owed:o.id});toast(`${peso(v)} paid back by ${o.name}. It counts as money in this month.`)}}
   else if(d.odel){const o=S.owed.find(x=>x.id===d.odel);if(!o)return;const x=o.xid&&S.tx.find(t=>t.id===o.xid),ii=o.iid&&S.inst.find(t=>t.id===o.iid);
