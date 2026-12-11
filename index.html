@@ -982,17 +982,19 @@ function renderEarn(){
   drawEarn();renderLog()}
 function drawEarn(){const s=$('#echart'),W=s.clientWidth,H=s.clientHeight;if(W<160||H<120)return;
   const y=month.slice(0,4),ms=yearMs(y),data=ms.map(m=>({m,a:earnOf('a',m),b:earnOf('b',m)}));
-  const mx=Math.max(1,...data.map(d=>d.a+d.b))*1.08,narrow=W<560,L=narrow?40:64,B=28,T=26,cw=(W-L-4)/12,bw=Math.max(6,Math.min(48,cw*.62)),yv=v=>T+(H-T-B)*(1-v/mx),hv=v=>Math.max(0,(H-T-B)*v/mx);
+  const narrow=W<560,L=narrow?40:64,B=28,cw=(W-L-4)/12,bw=Math.max(4,Math.min(30,cw*.38)),fs=narrow?9:11;
   const nice=v=>v>=1e6?'₱'+(v/1e6).toFixed(1)+'M':v>=1000?'₱'+(v/1000).toFixed(v<1e4?1:0).replace(/\.0$/,'')+'k':'₱'+Math.round(v);
-  let o='';for(const f of [0,.25,.5,.75,1]){const t=mx/1.08*f;o+=`<line x1="${L}" x2="${W}" y1="${yv(t)}" y2="${yv(t)}" stroke="var(--line)"/><text x="${L-6}" y="${yv(t)+4}" text-anchor="end" font-size="${narrow?10:12}" fill="var(--mut)">${nice(t)}</text>`}
-  const nA=S.cfg.a||'Partner A',nB=S.cfg.b||'Partner B',fit=bw>=40,fs=narrow?9:11;
-  data.forEach((d,k)=>{const cx=L+cw*k+cw/2,isCur=d.m===month,x=cx-bw/2,ha=hv(d.a),hb=hv(d.b),tot=d.a+d.b;
+  const big=Math.max(1,...data.flatMap(d=>[d.a,d.b])),rot=Math.max(...data.flatMap(d=>[d.a,d.b]).map(v=>nice(v).length))*fs*.58>cw/2+2,T=rot?Math.max(...data.flatMap(d=>[d.a,d.b]).map(v=>nice(v).length))*fs*.62+10:22;
+  const mx=big,yv=v=>T+(H-T-B)*(1-v/mx),hv=v=>Math.max(0,(H-T-B)*v/mx);
+  let o='';for(const f of [0,.25,.5,.75,1]){const t=mx*f;o+=`<line x1="${L}" x2="${W}" y1="${yv(t)}" y2="${yv(t)}" stroke="var(--line)"/><text x="${L-6}" y="${yv(t)+4}" text-anchor="end" font-size="${narrow?10:12}" fill="var(--mut)">${nice(t)}</text>`}
+  const nA=S.cfg.a||'Partner A',nB=S.cfg.b||'Partner B';
+  const lab=(x,v,col)=>{if(!v)return'';const ty=yv(v)-5;return rot?`<text transform="translate(${x} ${ty}) rotate(-90)" font-size="${fs}" font-weight="700" fill="${col}">${nice(v)}</text>`:`<text x="${x}" y="${ty}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${col}">${nice(v)}</text>`};
+  data.forEach((d,k)=>{const cx=L+cw*k+cw/2,isCur=d.m===month,xa=cx-bw-1,xb=cx+1;
     if(isCur)o+=`<rect x="${L+cw*k+1}" y="4" width="${Math.max(0,cw-2)}" height="${H-B-4}" rx="8" fill="var(--lav)" opacity=".45"/>`;
-    if(d.a)o+=`<rect x="${x}" y="${H-B-ha}" width="${bw}" height="${ha}" rx="${d.b?0:5}" fill="${EC.a}"><title>${esc(nA)}, ${esc(mName(d.m))}: ${peso(d.a)}</title></rect>`;
-    if(d.b)o+=`<rect x="${x}" y="${H-B-ha-hb}" width="${bw}" height="${hb}" rx="5" fill="${EC.b}"><title>${esc(nB)}, ${esc(mName(d.m))}: ${peso(d.b)}</title></rect>${d.a?`<rect x="${x}" y="${H-B-ha-Math.min(6,hb)}" width="${bw}" height="${Math.min(6,hb)}" fill="${EC.b}"/>`:''}`;
-    if(fit){if(ha>=18)o+=`<text x="${cx}" y="${H-B-ha/2+4}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff">${nice(d.a)}</text>`;if(hb>=18)o+=`<text x="${cx}" y="${H-B-ha-hb/2+4}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff">${nice(d.b)}</text>`}
-    if(tot)o+=`<text x="${cx}" y="${H-B-ha-hb-7}" text-anchor="middle" font-size="${fs+1}" font-weight="800" fill="var(--ink)">${nice(tot)}</text>`;
-    const lab=mName(d.m,1);o+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="${narrow?11:13}" fill="${isCur?'var(--ink)':'var(--mut)'}" font-weight="${isCur?800:500}">${esc(narrow?lab.slice(0,1):lab)}</text>`});
+    if(d.a)o+=`<rect x="${xa}" y="${yv(d.a)}" width="${bw}" height="${hv(d.a)}" rx="4" fill="${EC.a}"><title>${esc(nA)}, ${esc(mName(d.m))}: ${peso(d.a)}</title></rect>`;
+    if(d.b)o+=`<rect x="${xb}" y="${yv(d.b)}" width="${bw}" height="${hv(d.b)}" rx="4" fill="${EC.b}"><title>${esc(nB)}, ${esc(mName(d.m))}: ${peso(d.b)}</title></rect>`;
+    o+=lab(xa+bw/2+(rot?fs*.35:0),d.a,'#7a63c9')+lab(xb+bw/2+(rot?fs*.35:0),d.b,'#c9714a');
+    const ml=mName(d.m,1);o+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="${narrow?11:13}" fill="${isCur?'var(--ink)':'var(--mut)'}" font-weight="${isCur?800:500}">${esc(narrow?ml.slice(0,1):ml)}</text>`});
   if(!data.some(d=>d.a||d.b))o+=`<text x="${(W+L)/2}" y="${H/2}" text-anchor="middle" font-size="15" fill="var(--mut)">Log client payments to see your earnings</text>`;
   s.innerHTML=o}
 new ResizeObserver(drawEarn).observe($('#echart'));
