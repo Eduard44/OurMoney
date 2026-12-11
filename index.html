@@ -173,6 +173,11 @@ h2[data-ic],h3[data-ic]{display:flex;align-items:center;--icc:#8a72d6}
 .nws{display:grid;gap:12px}.nws .bar .t{height:11px}.nws .bar small{grid-column:1/-1;color:var(--mut);font-size:13px}
 #rcitems{display:grid;gap:8px}.rcrow{display:grid;grid-template-columns:minmax(0,1.4fr) 96px minmax(0,1.3fr) 28px;gap:6px;align-items:center}.rcrow input,.rcrow select{min-width:0;padding:8px 9px;font-size:14px}.rcrow .link{padding:0;font-size:18px;line-height:1}#rcsum{display:flex;flex-wrap:wrap;gap:6px}#rcsum span{background:#f3efff;border-radius:99px;padding:3px 10px;font-size:13px}#rcstat{margin:0}#rcimg{max-height:160px;max-width:100%;border-radius:12px;object-fit:contain;align-self:flex-start}
 @media(max-width:600px){.rcrow{grid-template-columns:minmax(0,1fr) 88px 26px}.rcrow select{grid-column:1/3}}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700;white-space:nowrap;background:#f3ede8;color:#5a463d}
+.pill.p-up{background:#e3f1fb;color:#2f6390}.pill.p-fi{background:#e2f5e8;color:#2c7a4b}.pill.p-di{background:#efe9fb;color:#5b45a8}
+.pill.s-paid{background:#dff3e6;color:#24734a}.pill.s-held{background:#fff3cf;color:#8a6510}.pill.s-pending{background:#fde8ef;color:#a84a6a}
+.ilbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}.ilbar .row{gap:8px}.ilbar .row>*{flex:none;width:auto}.ilbar select{padding:8px 12px}
+#ilt td small{display:block}#impbox{min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;white-space:pre}#impmap{display:grid;gap:8px}#impmap label{flex-direction:row;align-items:center;gap:10px}#impmap select{width:auto}
 @media(prefers-reduced-motion:no-preference){.meter i,.bar .t i{transition:width .5s ease}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -341,9 +346,21 @@ h2[data-ic],h3[data-ic]{display:flex;align-items:center;--icc:#8a72d6}
     <div class="ehd"><h3 data-ic="bars" id="eh">Freelance earnings</h3><p class="legend" id="eleg"></p></div>
     <div class="split" id="estats"></div>
     <div class="fig"><svg id="echart" role="img" aria-label="Freelance earnings per month for each partner"></svg></div>
-    <p class="note" style="margin:0">Client payments in pesos, after platform fees, by the date you got paid. Money still in Wise or PayPal is counted at your usual rate. Unpaid invoices, savings and paybacks are left out.</p>
+    <p class="note" style="margin:0">Client payments in pesos, after platform fees, in the month they count for (set “Counts for month” when logging). Money still in Wise or PayPal is counted at your usual rate. Unpaid invoices, savings and paybacks are left out.</p>
     <details class="etab"><summary>See the numbers by month</summary><table class="etable"><thead><tr><th>Month</th><th class="num" id="eta"></th><th class="num" id="etb"></th><th class="num">Together</th></tr></thead><tbody id="etbody"></tbody></table></details>
   </div>
+  <div class="cc" id="ilcard" style="margin-bottom:20px">
+    <div class="ilbar"><h3 data-ic="list" style="margin:0" id="ilh">Income log</h3><div class="row"><select id="ilp" aria-label="Period"><option value="m">This month</option><option value="y">Whole year</option></select><select id="ilw" aria-label="Who"></select><button type="button" data-open="fimp">Import from spreadsheet</button></div></div>
+    <table class="stack"><thead><tr><th>Date</th><th>Who</th><th>Client / project</th><th>Platform</th><th>Status</th><th>Counts for</th><th>Landed in</th><th class="num">Received (₱)</th><th></th></tr></thead><tbody id="ilt"></tbody><tfoot id="ilf"></tfoot></table>
+  </div>
+  <form id="fimp" class="form">
+    <h2>Import from your spreadsheet</h2>
+    <p class="note" style="margin:0">In Google Sheets, select your rows (Date to Account, without the header) and copy them, then paste here. Columns, in order: Date · Who · Project · Platform · Amount · Approval · Payment status · Amount received · Month · Account.</p>
+    <textarea id="impbox" spellcheck="false" placeholder="January 28, 2026	Eduard	Video Editing / Daniel	Direct Clients	₱4,178.33	Approved	Paid	₱4,178.33	January	Maribank"></textarea>
+    <div id="impmap"></div>
+    <p class="note" id="impnote" style="margin:0"></p>
+    <div class="row"><button class="primary" id="impgo" disabled>Import</button><button type="button" class="cancel">Cancel</button></div>
+  </form>
   <div class="cc" id="ctcard" style="margin-bottom:20px">
     <div class="ehd"><h3 data-ic="brief">Clients and tasks</h3><div class="row" style="gap:8px;flex-wrap:wrap"><button data-open="fcl">+ Client</button><button class="primary" data-open="fj">+ Task</button></div></div>
     <dl class="stats" id="ctstats"></dl>
@@ -381,6 +398,7 @@ h2[data-ic],h3[data-ic]{display:flex;align-items:center;--icc:#8a72d6}
       <label class="cl">Paid out through<select name="via"><option>Wise</option><option>PayPal</option><option>Payoneer</option><option>Bank transfer</option><option>GCash / Maya</option><option>Platform balance</option></select></label>
       <label>Landed in<select name="acct" class="acopt"></select></label>
       <label>Date<input name="date" type="date" required></label>
+      <label class="cl">Counts for month<input name="cm" type="month"><small class="note">The month this work belongs to in your summary. Leave it if it’s the same as the date.</small></label>
       <label class="cl">Status<select name="status"><option value="paid">Received and converted to pesos</option><option value="held">Received, still in Wise / PayPal / platform</option><option value="pending">Invoiced, waiting for payment</option></select></label>
       <label id="phpl">Pesos that actually landed (₱)<input name="php" type="number" inputmode="decimal" step="0.01" min="0"></label>
       <p class="note" id="iest" style="margin:0"></p>
@@ -931,12 +949,12 @@ const chartRO=new ResizeObserver(drawChart);chartRO.observe($('#chart'));
 
 /* freelance earnings: partner A vs partner B */
 const EC={a:'#a58cf0',b:'#f4a582'};
-const earnOf=(w,m)=>sum(S.tx.filter(t=>t.kind==='income'&&!t.src&&t.status!=='pending'&&t.who===w&&inM(t,m)),incPHP);
+const earnOf=(w,m)=>sum(S.tx.filter(t=>t.kind==='income'&&!t.src&&t.status!=='pending'&&t.who===w&&(t.cm||(t.date||'').slice(0,7))===m),incPHP);
 const yearMs=y=>[...Array(12)].map((_,i)=>`${y}-${String(i+1).padStart(2,'0')}`);
 function renderEarn(){
   const y=month.slice(0,4),ms=yearMs(y),cur=+month.slice(5),prev=shiftM(month,-1);
   const nA=S.cfg.a||'Partner A',nB=S.cfg.b||'Partner B';
-  $('#eh').textContent=`Freelance earnings, ${y}`;
+  $('#eh').textContent=`Monthly summary of freelance income, ${y}`;
   $('#eleg').innerHTML=`<span><i style="background:${EC.a}"></i>${esc(nA)}</span><span><i style="background:${EC.b}"></i>${esc(nB)}</span>`;
   $('#eta').textContent=nA;$('#etb').textContent=nB;
   const first=ms.findIndex(m=>earnOf('a',m)||earnOf('b',m)),from=first<0||first>=cur?0:first,span=cur-from,since=from?` since ${mName(ms[from],1)}`:'';
@@ -948,16 +966,19 @@ function renderEarn(){
   let rows='';for(const m of ms.slice(Math.max(0,first))){const a=earnOf('a',m),b=earnOf('b',m);if(m>month&&!a&&!b)continue;rows+=`<tr${m===month?' class="cur"':''}><td>${esc(mName(m))}</td><td class="num">${peso(a)}</td><td class="num">${peso(b)}</td><td class="num">${peso(a+b)}</td></tr>`}
   const ya=sum(ms,m=>earnOf('a',m)),yb=sum(ms,m=>earnOf('b',m));
   $('#etbody').innerHTML=rows+`<tr><td><b>Whole year</b></td><td class="num"><b>${peso(ya)}</b></td><td class="num"><b>${peso(yb)}</b></td><td class="num"><b>${peso(ya+yb)}</b></td></tr>`;
-  drawEarn()}
+  drawEarn();renderLog()}
 function drawEarn(){const s=$('#echart'),W=s.clientWidth,H=s.clientHeight;if(W<160||H<120)return;
   const y=month.slice(0,4),ms=yearMs(y),data=ms.map(m=>({m,a:earnOf('a',m),b:earnOf('b',m)}));
-  const mx=Math.max(1,...data.flatMap(d=>[d.a,d.b])),narrow=W<560,L=narrow?40:64,B=28,T=16,cw=(W-L-4)/12,bw=Math.max(2,Math.min(22,cw*.36)),yv=v=>T+(H-T-B)*(1-v/mx),hv=v=>Math.max(0,H-B-yv(v));
-  const nice=v=>v>=1e6?'₱'+(v/1e6).toFixed(1)+'M':v>=1000?'₱'+Math.round(v/1000)+'k':'₱'+Math.round(v);
-  let o='';for(const f of [0,.5,1]){const t=mx*f;o+=`<line x1="${L}" x2="${W}" y1="${yv(t)}" y2="${yv(t)}" stroke="var(--line)"/><text x="${L-6}" y="${yv(t)+4}" text-anchor="end" font-size="${narrow?10:12}" fill="var(--mut)">${nice(t)}</text>`}
-  const nA=S.cfg.a||'Partner A',nB=S.cfg.b||'Partner B';
-  data.forEach((d,k)=>{const cx=L+cw*k+cw/2,isCur=d.m===month;
-    if(isCur)o+=`<rect x="${L+cw*k+1}" y="${T-8}" width="${Math.max(0,cw-2)}" height="${H-B-T+8}" rx="8" fill="var(--lav)" opacity=".45"/>`;
-    o+=`<rect x="${cx-bw-1}" y="${yv(d.a)}" width="${bw}" height="${hv(d.a)}" rx="3" fill="${EC.a}"><title>${esc(nA)}, ${esc(mName(d.m))}: ${peso(d.a)}</title></rect><rect x="${cx+1}" y="${yv(d.b)}" width="${bw}" height="${hv(d.b)}" rx="3" fill="${EC.b}"><title>${esc(nB)}, ${esc(mName(d.m))}: ${peso(d.b)}</title></rect>`;
+  const mx=Math.max(1,...data.map(d=>d.a+d.b))*1.08,narrow=W<560,L=narrow?40:64,B=28,T=26,cw=(W-L-4)/12,bw=Math.max(6,Math.min(48,cw*.62)),yv=v=>T+(H-T-B)*(1-v/mx),hv=v=>Math.max(0,(H-T-B)*v/mx);
+  const nice=v=>v>=1e6?'₱'+(v/1e6).toFixed(1)+'M':v>=1000?'₱'+(v/1000).toFixed(v<1e4?1:0).replace(/\.0$/,'')+'k':'₱'+Math.round(v);
+  let o='';for(const f of [0,.25,.5,.75,1]){const t=mx/1.08*f;o+=`<line x1="${L}" x2="${W}" y1="${yv(t)}" y2="${yv(t)}" stroke="var(--line)"/><text x="${L-6}" y="${yv(t)+4}" text-anchor="end" font-size="${narrow?10:12}" fill="var(--mut)">${nice(t)}</text>`}
+  const nA=S.cfg.a||'Partner A',nB=S.cfg.b||'Partner B',fit=bw>=40,fs=narrow?9:11;
+  data.forEach((d,k)=>{const cx=L+cw*k+cw/2,isCur=d.m===month,x=cx-bw/2,ha=hv(d.a),hb=hv(d.b),tot=d.a+d.b;
+    if(isCur)o+=`<rect x="${L+cw*k+1}" y="4" width="${Math.max(0,cw-2)}" height="${H-B-4}" rx="8" fill="var(--lav)" opacity=".45"/>`;
+    if(d.a)o+=`<rect x="${x}" y="${H-B-ha}" width="${bw}" height="${ha}" rx="${d.b?0:5}" fill="${EC.a}"><title>${esc(nA)}, ${esc(mName(d.m))}: ${peso(d.a)}</title></rect>`;
+    if(d.b)o+=`<rect x="${x}" y="${H-B-ha-hb}" width="${bw}" height="${hb}" rx="5" fill="${EC.b}"><title>${esc(nB)}, ${esc(mName(d.m))}: ${peso(d.b)}</title></rect>${d.a?`<rect x="${x}" y="${H-B-ha-Math.min(6,hb)}" width="${bw}" height="${Math.min(6,hb)}" fill="${EC.b}"/>`:''}`;
+    if(fit){if(ha>=18)o+=`<text x="${cx}" y="${H-B-ha/2+4}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff">${nice(d.a)}</text>`;if(hb>=18)o+=`<text x="${cx}" y="${H-B-ha-hb/2+4}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff">${nice(d.b)}</text>`}
+    if(tot)o+=`<text x="${cx}" y="${H-B-ha-hb-7}" text-anchor="middle" font-size="${fs+1}" font-weight="800" fill="var(--ink)">${nice(tot)}</text>`;
     const lab=mName(d.m,1);o+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="${narrow?11:13}" fill="${isCur?'var(--ink)':'var(--mut)'}" font-weight="${isCur?800:500}">${esc(narrow?lab.slice(0,1):lab)}</text>`});
   if(!data.some(d=>d.a||d.b))o+=`<text x="${(W+L)/2}" y="${H/2}" text-anchor="middle" font-size="15" fill="var(--mut)">Log client payments to see your earnings</text>`;
   s.innerHTML=o}
@@ -990,7 +1011,7 @@ $('#fx').onsubmit=async e=>{e.preventDefault();const f=e.target,id=edit&&edit.f=
 $('#fi').onsubmit=async e=>{e.preventDefault();const f=e.target,id=edit&&edit.f==='fi'?edit.id:uid();
   const src=f.src.value,cur=src?'PHP':f.cur.value,php=!src&&f.status.value==='paid'&&cur!=='PHP'&&f.php.value!==''?amt(f.php.value):null;
   const rec=src?{id,acct:f.acct.value,kind:'income',src,amount:amt(f.amount.value),cur:'PHP',fee:0,php:null,who:f.who.value,client:f.client.value.trim(),date:f.date.value,status:'paid'}:{id,acct:f.acct.value,kind:'income',amount:amt(f.amount.value),cur,plat:f.plat.value,fee:num(f.fee.value),via:f.via.value,php,who:f.who.value,client:f.client.value.trim(),date:f.date.value,status:f.status.value};
-  const old=S.tx.find(x=>x.id===id);if(old&&old.owed)rec.owed=old.owed;
+  const old=S.tx.find(x=>x.id===id);if(old&&old.owed)rec.owed=old.owed;if(!src&&f.cm.value&&f.cm.value!==f.date.value.slice(0,7))rec.cm=f.cm.value;if(old&&old.acctName&&!rec.acct)rec.acctName=old.acctName;
   if(await put('tx',rec)){const was=!!edit;resetForm(f,'Save income');toast(was?'Income updated.':'Income saved.')}};
 $('#fp').onsubmit=async e=>{e.preventDefault();const f=e.target;
   if(await put('tx',{id:uid(),kind:'pot',amount:amt(f.amount.value),who:f.who.value,date:f.date.value})){f.amount.value='';closeSheet();toast('Contribution added.')}};
@@ -1117,6 +1138,44 @@ $('#frc').onsubmit=async e=>{e.preventDefault();const f=e.target,g={};
   for(const c of ks){const note=((st?st+': ':'')+g[c].n.join(', ')).slice(0,120);
     if(!await put('tx',{id:uid(),kind:'expense',amount:amt(g[c].a),cat:c,who:f.who.value,card:v.startsWith('a:')?'':v,acct:v.startsWith('a:')?v.slice(2):'',date:f.date.value,note,rc:rid})){ok=false;break}}
   if(ok){closeSheet();toast(`Saved ${ks.length} expense${ks.length>1?'s':''} from the receipt.`);render()}};
+/* income log + spreadsheet import */
+const emOf=t=>t.cm||(t.date||'').slice(0,7);
+const PLC={Upwork:'p-up',Fiverr:'p-fi','Direct client':'p-di'},STL={paid:'Paid',held:'Not withdrawn',pending:'Waiting for payment'};
+function renderLog(){const sel=$('#ilw'),wh=`<option value="">Both of us</option><option value="a">${esc(S.cfg.a)}</option><option value="b">${esc(S.cfg.b)}</option>`;if(sel.dataset.h!==wh){const v=sel.value;sel.innerHTML=wh;sel.dataset.h=wh;sel.value=v}
+  const yr=$('#ilp').value==='y',per=yr?month.slice(0,4):month,w=sel.value;
+  $('#ilh').textContent=`Income log · ${yr?per:mName(month)}`;
+  const l=S.tx.filter(t=>t.kind==='income'&&!t.src&&emOf(t).startsWith(per)&&(!w||t.who===w)).sort((a,b)=>emOf(b).localeCompare(emOf(a))||b.date.localeCompare(a.date));
+  const an=t=>{const a=S.accts.find(x=>x.id===t.acct);return a?a.name:t.acctName||(t.status==='held'?t.via||'':'')};
+  $('#ilt').innerHTML=l.length?l.map(t=>`<tr><td class="nw">${esc(nice(t.date))}</td><td><span class="pill" style="background:${EC[t.who]}33;color:#4a3a66">${esc(S.cfg[t.who]||'')}</span></td><td>${esc(t.client||'—')}</td><td><span class="pill ${PLC[platOf(t)]||''}">${esc(platOf(t))}</span></td><td><span class="pill s-${esc(t.status)}">${esc(STL[t.status]||t.status)}</span></td><td>${esc(mName(emOf(t),1))}</td><td>${esc(an(t)||'—')}</td><td class="num"><b>${t.status==='pending'?'—':peso(incPHP(t))}</b>${curOf(t)!=='PHP'||num(t.fee)?`<small class="note">${esc(money(t.amount,curOf(t)))}${num(t.fee)?` −${esc(num(t.fee))}% fee`:''}</small>`:''}</td><td class="num nw"><button class="link" data-edit="${esc(t.id)}">Edit</button><button class="link" data-del="tx:${esc(t.id)}">Delete</button></td></tr>`).join(''):`<tr><td colspan="9" class="empty">No client payments for ${esc(yr?per:mName(month))}${w?' for '+esc(S.cfg[w]):''} yet.</td></tr>`;
+  const rec=l.filter(t=>t.status!=='pending'),wait=l.filter(t=>t.status==='pending');
+  $('#ilf').innerHTML=l.length?`<tr><td colspan="7"><b>${l.length} payment${l.length>1?'s':''}</b>${wait.length?` · ${wait.length} still waiting`:''}</td><td class="num"><b>${peso(sum(rec,incPHP))}</b></td><td></td></tr>`:''}
+$('#ilp').onchange=renderLog;$('#ilw').onchange=renderLog;
+const MON=['january','february','march','april','may','june','july','august','september','october','november','december'];
+function pDate(s){s=(s||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=s.match(/^([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/);if(m){const i=MON.findIndex(x=>x.startsWith(m[1].toLowerCase().slice(0,3)));if(i>=0)return`${m[3]}-${String(i+1).padStart(2,'0')}-${m[2].padStart(2,'0')}`}
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;return''}
+let impRows=[];
+function impParse(){const names={};impRows=[];
+  for(const line of $('#impbox').value.split(/\r?\n/)){let c=line.split('\t').map(x=>x.trim());const i=c.findIndex(pDate);if(i<0)continue;c=c.slice(i);const date=pDate(c[0]);
+    const amtv=num(c[7])||num(c[4]);if(!amtv)continue;
+    const pl=/fiverr/i.test(c[3])?'Fiverr':/upwork/i.test(c[3])?'Upwork':/direct/i.test(c[3])?'Direct client':'Other';
+    const mi=MON.findIndex(x=>x.startsWith((c[8]||'').toLowerCase().slice(0,3))&&c[8]);let cm='';
+    if(mi>=0){let y=+date.slice(0,4);if(mi+1>+date.slice(5,7)+1)y--;else if(mi+1<+date.slice(5,7)-10)y++;cm=`${y}-${String(mi+1).padStart(2,'0')}`;if(cm===date.slice(0,7))cm=''}
+    const nm=c[1]||'';names[nm]=1;impRows.push({date,nm,client:c[2]||'',plat:pl,amount:amtv,status:/paid/i.test(c[6]||'')||/paid/i.test(c[5]||'')?'paid':'pending',cm,acn:c[9]||''})}
+  const guess=n=>{const l=n.toLowerCase();for(const w of['a','b']){const s=(S.cfg[w]||'').toLowerCase();if(s&&(l.startsWith(s)||s.startsWith(l)||l.slice(0,2)===s.slice(0,2)))return w}return'a'};
+  const old=Object.fromEntries($$('#impmap select').map(s=>[s.dataset.nm,s.value]));
+  $('#impmap').innerHTML=Object.keys(names).map(n=>`<label>“${esc(n||'(blank)')}” is<select data-nm="${esc(n)}"><option value="a">${esc(S.cfg.a)}</option><option value="b">${esc(S.cfg.b)}</option></select></label>`).join('');
+  for(const s of $$('#impmap select'))s.value=old[s.dataset.nm]||guess(s.dataset.nm);
+  const dup=r=>S.tx.some(t=>t.kind==='income'&&t.date===r.date&&Math.abs(num(t.amount)-r.amount)<0.01&&(t.client||'')===r.client);
+  impRows.forEach(r=>r.dup=dup(r));const n=impRows.filter(r=>!r.dup),un=[...new Set(n.map(r=>r.acn).filter(a=>a&&!S.accts.some(x=>x.name.toLowerCase()===a.toLowerCase())))];
+  $('#impnote').textContent=impRows.length?`${n.length} payment${n.length!==1?'s':''} to import, ${peso(sum(n,r=>r.amount))} in total.${impRows.length-n.length?` ${impRows.length-n.length} already in Our Money will be skipped.`:''}${un.length?` ${un.join(', ')} ${un.length>1?'aren’t':'isn’t'} in Banks & funds, so ${un.length>1?'they’re':'it’s'} kept as a name only.`:''}`:($('#impbox').value.trim()?'No rows with a date and amount found. Check that you copied the Date to Account columns.':'');
+  $('#impgo').disabled=!n.length;$('#impgo').textContent=n.length?`Import ${n.length} payment${n.length!==1?'s':''}`:'Import'}
+$('#impbox').addEventListener('input',impParse);$('#impmap').addEventListener('change',impParse);
+$('#fimp').onsubmit=async e=>{e.preventDefault();const map=Object.fromEntries($$('#impmap select').map(s=>[s.dataset.nm,s.value])),todo=impRows.filter(r=>!r.dup);$('#impgo').disabled=true;let k=0;
+  for(const r of todo){const a=S.accts.find(x=>x.name.toLowerCase()===r.acn.toLowerCase());
+    const rec={id:uid(),acct:a?a.id:'',kind:'income',amount:amt(r.amount),cur:'PHP',plat:r.plat,fee:0,via:'Bank transfer',php:null,who:map[r.nm]||'a',client:r.client,date:r.date,status:r.status};
+    if(r.cm)rec.cm=r.cm;if(!a&&r.acn)rec.acctName=r.acn;if(!await put('tx',rec))break;k++}
+  if(k){$('#impbox').value='';impParse();closeSheet();toast(`Imported ${k} payment${k>1?'s':''}.`);render()}else $('#impgo').disabled=false};
 const scrim=document.createElement('div');scrim.id='scrim';scrim.hidden=true;document.body.append(scrim);
 let openF=null;
 function openSheet(f){if(!f)return;if(openF&&openF!==f)openF.classList.remove('open');openF=f;f.classList.add('open');scrim.hidden=false;document.body.classList.add('modal');$('#addmenu').hidden=true;
@@ -1157,7 +1216,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addb
   else if(d.edit){const t=S.tx.find(x=>x.id===d.edit);if(!t)return;const f=t.kind==='expense'?$('#fx'):$('#fi');edit={f:f.id,id:t.id};
     for(const k of['amount','cat','who','card','date','note','client','status','via','php','src','acct'])if(f[k])f[k].value=t[k]??'';
     if(f.id==='fx')f.card.value=t.acct?'a:'+t.acct:(t.card||'');
-    if(f===fi){fi.cur.value=curOf(t);fi.plat.value=t.plat||'Direct client';fi.fee.value=num(t.fee);if(!t.via)fi.via.selectedIndex=3;updEst()}
+    if(f===fi){fi.cm.value=t.cm||'';fi.cur.value=curOf(t);fi.plat.value=t.plat||'Direct client';fi.fee.value=num(t.fee);if(!t.via)fi.via.selectedIndex=3;updEst()}
     f.querySelector('h2').textContent='Edit entry';f.querySelector('.primary').textContent='Save changes';f.querySelector('.cancel').hidden=false;openSheet(f)}
   else if(d.paid){const t=S.tx.find(x=>x.id===d.paid);if(!t)return;const php=curOf(t)==='PHP';
     if(await put('tx',{...t,status:php?'paid':'held',invoiced:t.date,date:today}))toast(php?`Marked paid today. ${peso(taxOf(t))} goes to the tax set-aside.`:'Moved to “Waiting to withdraw”. Mark it withdrawn when it’s in pesos.')}
