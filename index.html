@@ -367,7 +367,8 @@ h2[data-ic],h3[data-ic]{display:flex;align-items:center;--icc:#8a72d6}
   </form>
   <form id="fimp" class="form">
     <h2>Import from your spreadsheet</h2>
-    <p class="note" style="margin:0">In Google Sheets, select your rows (Date to Account, without the header) and copy them, then paste here. Columns, in order: Date · Who · Project · Platform · Amount · Approval · Payment status · Amount received · Month · Account.</p>
+    <p class="note" style="margin:0">Copy your rows in Google Sheets (Date to Account) and paste them here, or download the sheet as a CSV file (File → Download → Comma-separated values) and choose it. Columns like yours work: Date · Who · Project · Platform · Amount · Approval · Payment status · Amount received · Month · Account. Header rows and blank columns are skipped.</p>
+    <div class="row" style="align-items:center"><button type="button" id="impfb">Choose a CSV file</button><span class="note">or paste below</span><input type="file" id="impfile" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" hidden></div>
     <textarea id="impbox" spellcheck="false" placeholder="January 28, 2026	Eduard	Video Editing / Daniel	Direct Clients	₱4,178.33	Approved	Paid	₱4,178.33	January	Maribank"></textarea>
     <div id="impmap"></div>
     <p class="note" id="impnote" style="margin:0"></p>
@@ -1173,12 +1174,16 @@ function pDate(s){s=(s||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/
   m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;return''}
 let impRows=[];
 function impParse(){const names={};impRows=[];
-  for(const line of $('#impbox').value.split(/\r?\n/)){let c=line.split('\t').map(x=>x.trim());const i=c.findIndex(pDate);if(i<0)continue;c=c.slice(i);const date=pDate(c[0]);
-    const amtv=num(c[7])||num(c[4]);if(!amtv)continue;
-    const pl=/fiverr/i.test(c[3])?'Fiverr':/upwork/i.test(c[3])?'Upwork':/direct/i.test(c[3])?'Direct client':'Other';
-    const mi=MON.findIndex(x=>x.startsWith((c[8]||'').toLowerCase().slice(0,3))&&c[8]);let cm='';
+  const isMon=x=>/^[a-z]{3,9}\.?$/i.test(x)&&MON.some(m=>m.startsWith(x.toLowerCase().replace('.','').slice(0,3))),isMoney=x=>/^-?\s*[₱$P]?\s*-?\d[\d,]*(\.\d+)?$/.test(x)&&num(x.replace(/^P/,''))>0,isPlat=x=>/fiverr|upwork|direct|onlinejobs|other/i.test(x),isPay=x=>/^(paid|unpaid|pending|waiting|not paid|received)/i.test(x),isAppr=x=>/^(approved|for approval|in review|pending approval|declined)/i.test(x);
+  for(const line of $('#impbox').value.split(/\r?\n/)){const all=line.split('\t').map(x=>x.trim()),i=all.findIndex(pDate);if(i<0)continue;const date=pDate(all[i]),c=all.slice(i+1).filter(Boolean);
+    const nm=c[0]||'',rest=c.slice(1);let client='',pl='',money=[],pay='',mon='',acn='';
+    const isPlatX=x=>/^(fiverr|upwork|direct( clients?)?|onlinejobs|other)$/i.test(x);let k=0;if(rest[0]&&!isPlatX(rest[0])&&!isMoney(rest[0])){client=rest[0];k=1}
+    for(const x of rest.slice(k)){if(!pl&&isPlat(x)&&!money.length){pl=x;continue}if(isMoney(x)){money.push(num(x.replace(/^P/,'')));continue}if(isPay(x)){pay=x;continue}if(isAppr(x))continue;if(isMon(x)&&!mon){mon=x;continue}if(mon){acn=acn||x;continue}}
+    const amtv=money.length?money[money.length>1?1:0]:0;if(!amtv)continue;
+    const plat=/fiverr/i.test(pl)?'Fiverr':/upwork/i.test(pl)?'Upwork':/direct/i.test(pl)?'Direct client':'Other';
+    const mi=mon?MON.findIndex(x=>x.startsWith(mon.toLowerCase().slice(0,3))):-1;let cm='';
     if(mi>=0){let y=+date.slice(0,4);if(mi+1>+date.slice(5,7)+1)y--;else if(mi+1<+date.slice(5,7)-10)y++;cm=`${y}-${String(mi+1).padStart(2,'0')}`;if(cm===date.slice(0,7))cm=''}
-    const nm=c[1]||'';names[nm]=1;impRows.push({date,nm,client:c[2]||'',plat:pl,amount:amtv,status:/paid/i.test(c[6]||'')||/paid/i.test(c[5]||'')?'paid':'pending',cm,acn:c[9]||''})}
+    names[nm]=1;impRows.push({date,nm,client,plat,amount:amtv,status:!pay||/^(paid|received)/i.test(pay)?'paid':'pending',cm,acn})}
   const guess=n=>{const l=n.toLowerCase();for(const w of['a','b']){const s=(S.cfg[w]||'').toLowerCase();if(s&&(l.startsWith(s)||s.startsWith(l)||l.slice(0,2)===s.slice(0,2)))return w}return'a'};
   const old=Object.fromEntries($$('#impmap select').map(s=>[s.dataset.nm,s.value]));
   $('#impmap').innerHTML=Object.keys(names).map(n=>`<label>“${esc(n||'(blank)')}” is<select data-nm="${esc(n)}"><option value="a">${esc(S.cfg.a)}</option><option value="b">${esc(S.cfg.b)}</option></select></label>`).join('');
@@ -1187,7 +1192,14 @@ function impParse(){const names={};impRows=[];
   impRows.forEach(r=>r.dup=dup(r));const n=impRows.filter(r=>!r.dup),un=[...new Set(n.map(r=>r.acn).filter(a=>a&&!S.accts.some(x=>x.name.toLowerCase()===a.toLowerCase())))];
   $('#impnote').textContent=impRows.length?`${n.length} payment${n.length!==1?'s':''} to import, ${peso(sum(n,r=>r.amount))} in total.${impRows.length-n.length?` ${impRows.length-n.length} already in Our Money will be skipped.`:''}${un.length?` ${un.join(', ')} ${un.length>1?'aren’t':'isn’t'} in Banks & funds, so ${un.length>1?'they’re':'it’s'} kept as a name only.`:''}`:($('#impbox').value.trim()?'No rows with a date and amount found. Check that you copied the Date to Account columns.':'');
   $('#impgo').disabled=!n.length;$('#impgo').textContent=n.length?`Import ${n.length} payment${n.length!==1?'s':''}`:'Import'}
-$('#impbox').addEventListener('input',impParse);$('#impmap').addEventListener('change',impParse);
+$('#impbox').addEventListener('input',impParse);
+function csvRows(t){const out=[];let row=[],f='',q=false;const d=t.includes('\t')&&!t.split('\n')[0].includes(',')?'\t':',';
+  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===d){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=ch}
+  if(f||row.length){row.push(f);out.push(row)}return out.map(r=>r.map(x=>x.replace(/[\t\n\r]+/g,' ').trim()).join('\t')).join('\n')}
+$('#impfb').onclick=()=>{$('#impfile').value='';$('#impfile').click()};
+$('#impfile').onchange=async()=>{const f=$('#impfile').files[0];if(!f)return;if(/\.xlsx?$/i.test(f.name))return toast('Save it as CSV first: File → Download → Comma-separated values.');
+  $('#impbox').value=csvRows(await f.text());impParse()};$('#impmap').addEventListener('change',impParse);
 $('#fimp').onsubmit=async e=>{e.preventDefault();const map=Object.fromEntries($$('#impmap select').map(s=>[s.dataset.nm,s.value])),todo=impRows.filter(r=>!r.dup);$('#impgo').disabled=true;let k=0;
   for(const r of todo){const a=S.accts.find(x=>x.name.toLowerCase()===r.acn.toLowerCase());
     const rec={id:uid(),acct:a?a.id:'',kind:'income',amount:amt(r.amount),cur:'PHP',plat:r.plat,fee:0,via:'Bank transfer',php:null,who:map[r.nm]||'a',client:r.client,date:r.date,status:r.status};
