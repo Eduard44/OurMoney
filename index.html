@@ -179,6 +179,9 @@ h2[data-ic],h3[data-ic]{display:flex;align-items:center;--icc:#8a72d6}
 .pill.s-paid{background-color:#dff3e6;color:#24734a}.pill.s-held{background-color:#fff3cf;color:#8a6510}.pill.s-pending{background-color:#fde8ef;color:#a84a6a}
 .ilbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}.ilbar .row{gap:8px}.ilbar .row>*{flex:none;width:auto}.ilbar select{padding:8px 12px}
 #ilt td small{display:block}#impbox{min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;white-space:pre}#impmap{display:grid;gap:8px}#impmap label{flex-direction:row;align-items:center;gap:10px}#impmap select{width:auto}
+#pprows{display:grid;gap:10px}.pprow{display:grid;grid-template-columns:150px 110px minmax(0,1.6fr) 140px 120px minmax(0,1fr) 26px;gap:6px;align-items:center;padding:10px;border-radius:14px;background:var(--t,#f7f3fd)}.pprow:nth-child(5n+1){--t:#fff1e8}.pprow:nth-child(5n+2){--t:#f3efff}.pprow:nth-child(5n+3){--t:#e9f7f0}.pprow:nth-child(5n+4){--t:#fff7dc}.pprow:nth-child(5n){--t:#eaf3fd}.pprow input,.pprow select{min-width:0;padding:8px 9px;font-size:14px}.pprow .link{padding:0;font-size:18px}.pphd{display:grid;grid-template-columns:150px 110px minmax(0,1.6fr) 140px 120px minmax(0,1fr) 26px;gap:6px;padding:0 10px;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+#fpast.open{max-width:min(980px,96vw);width:min(980px,96vw)}
+@media(max-width:820px){.pphd{display:none}.pprow{grid-template-columns:1fr 1fr}.pprow [data-pc]{grid-column:1/-1}.pprow .link{justify-self:end}}
 @media(prefers-reduced-motion:no-preference){.meter i,.bar .t i{transition:width .5s ease}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -351,9 +354,17 @@ h2[data-ic],h3[data-ic]{display:flex;align-items:center;--icc:#8a72d6}
     <details class="etab"><summary>See the numbers by month</summary><table class="etable"><thead><tr><th>Month</th><th class="num" id="eta"></th><th class="num" id="etb"></th><th class="num">Together</th></tr></thead><tbody id="etbody"></tbody></table></details>
   </div>
   <div class="cc" id="ilcard" style="margin-bottom:20px">
-    <div class="ilbar"><h3 data-ic="list" style="margin:0" id="ilh">Income log</h3><div class="row"><select id="ilp" aria-label="Period"><option value="m">This month</option><option value="y">Whole year</option></select><select id="ilw" aria-label="Who"></select><button type="button" data-open="fimp">Import from spreadsheet</button></div></div>
+    <div class="ilbar"><h3 data-ic="list" style="margin:0" id="ilh">Income log</h3><div class="row"><select id="ilp" aria-label="Period"><option value="m">This month</option><option value="y">Whole year</option></select><select id="ilw" aria-label="Who"></select><button type="button" class="primary" data-open="fpast">+ Past payments</button><button type="button" data-open="fimp">Import from spreadsheet</button></div></div>
     <table class="stack"><thead><tr><th>Date</th><th>Who</th><th>Client / project</th><th>Platform</th><th>Status</th><th>Counts for</th><th>Landed in</th><th class="num">Received (₱)</th><th></th></tr></thead><tbody id="ilt"></tbody><tfoot id="ilf"></tfoot></table>
   </div>
+  <form id="fpast" class="form">
+    <h2>Add past payments</h2>
+    <p class="note" style="margin:0">For money clients already paid you, one line per payment. Pick the month it counts for. Amounts are what landed, in pesos.</p>
+    <div class="pphd"><span>Month</span><span>Who</span><span>Client / task</span><span>Platform</span><span>Amount (₱)</span><span>Landed in</span><span></span></div>
+    <div id="pprows"></div>
+    <div class="row"><button type="button" id="ppadd">+ Add another line</button><span class="note" id="pptot"></span></div>
+    <div class="row"><button class="primary" id="ppgo">Save payments</button><button type="button" class="cancel">Cancel</button></div>
+  </form>
   <form id="fimp" class="form">
     <h2>Import from your spreadsheet</h2>
     <p class="note" style="margin:0">In Google Sheets, select your rows (Date to Account, without the header) and copy them, then paste here. Columns, in order: Date · Who · Project · Platform · Amount · Approval · Payment status · Amount received · Month · Account.</p>
@@ -1182,6 +1193,24 @@ $('#fimp').onsubmit=async e=>{e.preventDefault();const map=Object.fromEntries($$
     const rec={id:uid(),acct:a?a.id:'',kind:'income',amount:amt(r.amount),cur:'PHP',plat:r.plat,fee:0,via:'Bank transfer',php:null,who:map[r.nm]||'a',client:r.client,date:r.date,status:r.status};
     if(r.cm)rec.cm=r.cm;if(!a&&r.acn)rec.acctName=r.acn;if(!await put('tx',rec))break;k++}
   if(k){$('#impbox').value='';impParse();closeSheet();toast(`Imported ${k} payment${k>1?'s':''}.`);render()}else $('#impgo').disabled=false};
+/* past payments, quick entry */
+function ppRow(v={}){const w=`<option value="a"${v.who==='a'?' selected':''}>${esc(S.cfg.a)}</option><option value="b"${v.who==='b'?' selected':''}>${esc(S.cfg.b)}</option>`,pl=['Direct client','Upwork','Fiverr','Other'].map(x=>`<option${v.plat===x?' selected':''}>${x}</option>`).join('');
+  return `<div class="pprow"><input type="month" data-pm value="${esc(v.m||'')}" max="${today.slice(0,7)}" aria-label="Month" required><select data-pw aria-label="Who">${w}</select><input data-pc list="clients" maxlength="80" placeholder="e.g. Video editing / Daniel" aria-label="Client or task" value="${esc(v.c||'')}"><select data-pp aria-label="Platform">${pl}</select><input data-pa type="number" step="0.01" min="0" placeholder="0" aria-label="Amount (₱)"><input data-pl list="ppacc" maxlength="40" placeholder="Maribank, GCash…" aria-label="Landed in" value="${esc(v.l||'')}"><button type="button" class="link" data-ppx aria-label="Remove line">×</button></div>`}
+function ppTot(){const r=$$('#pprows .pprow').filter(r=>num(r.querySelector('[data-pa]').value)>0);$('#pptot').textContent=r.length?`${r.length} payment${r.length>1?'s':''} · ${peso(sum(r,x=>num(x.querySelector('[data-pa]').value)))}`:'';$('#ppgo').textContent=r.length?`Save ${r.length} payment${r.length>1?'s':''}`:'Save payments'}
+function ppAdd(){const l=$$('#pprows .pprow').pop(),v=l?{m:l.querySelector('[data-pm]').value,who:l.querySelector('[data-pw]').value,plat:l.querySelector('[data-pp]').value,l:l.querySelector('[data-pl]').value}:{m:today.slice(0,4)+'-01',who:'a',plat:'Direct client'};
+  $('#pprows').insertAdjacentHTML('beforeend',ppRow(v));moneyfy($('#pprows'));ppTot()}
+document.body.insertAdjacentHTML('beforeend','<datalist id="ppacc"></datalist>');
+document.addEventListener('click',e=>{if(e.target.closest('[data-open="fpast"]')){$('#ppacc').innerHTML=[...new Set(S.accts.map(a=>a.name).concat(S.tx.map(t=>t.acctName).filter(Boolean)))].map(n=>`<option value="${esc(n)}">`).join('');if(!$$('#pprows .pprow').length){ppAdd();ppAdd();ppAdd()}}});
+$('#ppadd').onclick=()=>{ppAdd();$('#pprows .pprow:last-child [data-pc]').focus()};
+$('#pprows').addEventListener('input',ppTot);$('#pprows').addEventListener('click',e=>{const x=e.target.closest('[data-ppx]');if(x){x.closest('.pprow').remove();ppTot()}});
+$('#fpast').onsubmit=async e=>{e.preventDefault();const rows=$$('#pprows .pprow').filter(r=>num(r.querySelector('[data-pa]').value)>0);if(!rows.length)return toast('Enter an amount on at least one line.');
+  $('#ppgo').disabled=true;let k=0;
+  for(const r of rows){const m=r.querySelector('[data-pm]').value;if(!m){r.querySelector('[data-pm]').focus();toast('Pick a month for each line.');break}
+    const ln=r.querySelector('[data-pl]').value.trim(),a=S.accts.find(x=>x.name.toLowerCase()===ln.toLowerCase()&&(!x.since||x.since>`${m}-28`));
+    const rec={id:uid(),acct:a?a.id:'',kind:'income',amount:amt(num(r.querySelector('[data-pa]').value)),cur:'PHP',plat:r.querySelector('[data-pp]').value,fee:0,via:'Bank transfer',php:null,who:r.querySelector('[data-pw]').value,client:r.querySelector('[data-pc]').value.trim(),date:`${m}-01`,cm:m,status:'paid',past:1};
+    if(!rec.acct&&ln)rec.acctName=ln;if(!await put('tx',rec))break;r.remove();k++}
+  $('#ppgo').disabled=false;ppTot();
+  if(k&&!$$('#pprows .pprow').some(r=>num(r.querySelector('[data-pa]').value)>0)){$('#pprows').innerHTML='';ppTot();closeSheet();toast(`Saved ${k} past payment${k>1?'s':''}.`);$('#ilp').value='y';render()}else if(k)toast(`Saved ${k}. Check the lines that are left.`)};
 const scrim=document.createElement('div');scrim.id='scrim';scrim.hidden=true;document.body.append(scrim);
 let openF=null;
 function openSheet(f){if(!f)return;if(openF&&openF!==f)openF.classList.remove('open');openF=f;f.classList.add('open');scrim.hidden=false;document.body.classList.add('modal');$('#addmenu').hidden=true;
