@@ -707,7 +707,7 @@ const card=id=>S.cards.find(c=>c.id===id);
 const instMo=i=>Math.round(num(i.total)/Math.max(1,num(i.months))*100)/100;
 const instAt=(i,K)=>{const k=mdiff(i.start||'',K);return k>=Math.max(0,num(i.paid))&&k<num(i.months)?k:-1};
 const instRows=m=>S.inst.filter(i=>i.start&&instAt(i,m)>=0).map(i=>{const c=card(i.card);return{id:'i-'+i.id,inst:1,kind:'expense',amount:instMo(i),cat:i.cat,who:i.who,card:i.card,date:c?closeD(c,m):m+'-01',note:`${i.name} · installment ${instAt(i,m)+1} of ${num(i.months)}`}});
-const exps=m=>S.tx.filter(t=>t.kind==='expense'&&inM(t,m)).concat(instRows(m));
+const exps=m=>S.tx.filter(t=>t.kind==='expense'&&inM(t,m)).concat(instRows(m).filter(t=>!(S.inst.find(i=>'i-'+i.id===t.id)||{}).nobud));
 const stmtAmt=(c,K)=>c.adj&&c.adj[K]!=null?num(c.adj[K]):sum(S.tx.filter(t=>t.kind==='expense'&&t.card===c.id&&t.date&&stmtOf(c,t.date)===K))+sum(S.inst.filter(i=>i.card===c.id&&i.start&&instAt(i,K)>=0),instMo);
 const paidFor=(c,K)=>sum(S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id&&t.stmt===K));
 const daysTo=d=>{const[y,m,x]=d.split('-').map(Number);return Math.round((new Date(y,m-1,x)-new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()))/864e5)};
@@ -790,6 +790,12 @@ function render(){
     return [`<div class="cgrp">${bar(g.k,gs,gb,col,'grp').replace(`<span>${esc(g.k)}</span>`,`<span>${esc(g.k)}${t?`<span class="tag ${t}">${t==='want'?'Want':'Need'}</span>`:''}</span>`)}${sh?`<div class="sub">${sh}</div>`:''}</div>`]});
   const known=new Set([...S.cfg.cats.map(c=>c.n),...S.cfg.cats.map(c=>c.p).filter(Boolean)]);
   for(const n of new Set(list.map(t=>t.cat).filter(n=>!known.has(n))))parts.push(bar(n||'No category (edit it to pick one)',sOf(n),0,PAL[ci++%PAL.length]));
+  {const P0=perStart(month),P1=perEnd(month),cb=[];
+   for(const c of S.cards)for(let k=-2;k<=1;k++){const K=shiftM(month,k),due=dueD(c,K);if(due<P0||due>P1)continue;const a=stmtAmt(c,K);if(!(a>0))continue;const pd=Math.min(a,paidFor(c,K)),open=closeD(c,K)>today;cb.push({c,K,due,a,pd,open})}
+   cb.sort((x,y)=>x.due.localeCompare(y.due));
+   if(cb.length){const ta=sum(cb,x=>x.a),tp=sum(cb,x=>x.pd);
+     const row=(n,pd,a,cls,col)=>`<div class="bar ${cls}" style="--bc:${col}"><span>${n}</span><span class="v">${pd>=a-0.009?'Paid · ':''}${peso(pd)} paid / ${peso(a)}</span><span class="t"><i style="width:${a?Math.min(100,pd/a*100):0}%"></i></span></div>`;
+     parts.push(`<div class="cgrp">${row(`Credit card bills to pay<span class="tag want" style="background:#efe9fb;color:#5b45a8">${cb.length} due</span>`,tp,ta,'grp','#8fd3b0')}<div class="sub">${cb.map(x=>row(`${esc(x.c.name)} · due ${esc(nice(x.due))}${x.open?' · still adding up':''}`,x.pd,x.a,'','#8fd3b0')).join('')}</div><p class="note" style="margin:8px 0 0">Not added to the spending above: these bills pay for purchases already counted in your categories.</p></div>`)}}
   $('#catbars').innerHTML=parts.join('')||'<p class="note">No spending logged this month yet.</p>';
   {const sp=S.cfg.split||[50,30,20],nd=sum(list.filter(t=>catType(t.cat)==='need')),wt=sum(list.filter(t=>catType(t.cat)==='want')),ot=used-nd-wt,pm0=paid(month),inm=sum(pm0.filter(t=>!t.src),t=>incPHP(t)-taxOf(t)),fsv=sum(pm0.filter(t=>t.src==='savings'),incPHP),oin=sum(pm0.filter(t=>t.src&&t.src!=='savings'),incPHP),sv=inm-used,plan=sum(S.cfg.cats,x=>num(x.b));
    const pl=g=>sum(S.cfg.cats.filter(x=>(x.g==='want'?'want':'need')===g),x=>num(x.b)),pct=v=>inm>0?(v>inm?'more than all':Math.round(v/inm*100)+'%'):'';
