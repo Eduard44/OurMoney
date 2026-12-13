@@ -560,6 +560,7 @@ h2[data-ic],h3[data-ic]{display:flex;align-items:center;--icc:#8a72d6}
       <p class="note">Pesos per 1 unit of each currency. These are only used for estimates (unpaid invoices and money still in Wise or PayPal) until you enter the pesos that actually landed. Update them now and then.</p></div>
     <div><h2>Platform fees</h2><div class="row" id="sfees"></div>
       <p class="note">Filled in automatically when you log income, and you can change it per payment. Fiverr keeps 20% of each order. Upwork’s fee can differ by contract, so check yours.</p></div>
+    <div><h2>Budget month</h2><label style="max-width:240px">Each budget month starts on day<input name="start" type="number" min="1" max="28" step="1"></label><p class="note">Set this to your card statement day (for example 12) to budget from the 12th to the 11th. Leave it at 1 for calendar months.</p></div>
     <div><h2>Joint pot</h2><label style="max-width:240px">Monthly contribution each (₱)<input name="pot" type="number" step="1" min="0"></label></div>
     <div><h2>Spending categories and limits</h2><p class="note" style="margin-top:-6px">With “based on money in”, these are optional limits per category: set 0 for no limit. With a fixed budget, they are your monthly joint budget.</p>
       <table class="stack"><thead><tr><th>Category</th><th>Group</th><th>Need or want</th><th class="num">Budget (₱)</th><th></th></tr></thead><tbody id="sc"></tbody></table><datalist id="cglist"></datalist>
@@ -688,7 +689,12 @@ $('#tx').onclick=()=>{$('#toast').hidden=true};
 async function remove(col,id,label){const o=S[col].find(x=>x.id===id);if(!o)return;if(await del(col,id))toast(label+' deleted.',()=>put(col,o))}
 
 /* derived numbers */
-const inM=(t,m)=>typeof t.date==='string'&&t.date.startsWith(m);
+const sday=()=>Math.min(28,Math.max(1,Math.round(num(S.cfg&&S.cfg.start)||1)));
+const perOf=d=>{const m=d.slice(0,7);return +d.slice(8,10)>=sday()?m:shiftM(m,-1)};
+const perStart=m=>`${m}-${pad(sday())}`,perEnd=m=>{const[y,mo]=shiftM(m,1).split('-').map(Number),e=new Date(y,mo-1,sday()-1);return `${e.getFullYear()}-${pad(e.getMonth()+1)}-${pad(e.getDate())}`};
+const perName=(m,short)=>{if(sday()===1)return mName(m,short);const o={month:'short',day:'numeric'},a=new Date(perStart(m)+'T00:00'),b=new Date(perEnd(m)+'T00:00');return short?mName(m,1):`${a.toLocaleDateString('en-PH',o)} – ${b.toLocaleDateString('en-PH',o)}, ${b.getFullYear()}`};
+let monthMoved=false;
+const inM=(t,m)=>typeof t.date==='string'&&(m.length===7?perOf(t.date)===m:t.date.startsWith(m));
 const dim=K=>{const[y,m]=K.split('-').map(Number);return new Date(y,m,0).getDate()};
 const mdiff=(a,b)=>{const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return(y2-y1)*12+m2-m1};
 const dayIn=(K,d)=>`${K}-${pad(Math.min(Math.max(1,num(d)),dim(K)))}`;
@@ -757,11 +763,12 @@ function opts(){
   if(f.dataset.h!==fh){const v=f.value;f.innerHTML=fh;f.dataset.h=fh;f.value=v}
 }
 function render(){
-  $('#mlabel').textContent=mName(month);
+  if(!monthMoved)month=perOf(today);
+  $('#mlabel').textContent=perName(month);
   opts();
   for(const b of $$('form button.primary'))b.disabled=readOnly;
   const ex=exps(month),joint=ex.filter(t=>t.who==='joint'),pa=paid(month),inc=S.cfg.mode!=='fixed';
-  const cur=month===today.slice(0,7),dl=cur?new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate()-d0.getDate()+1:0;
+  const cur=month===perOf(today),dl=cur?Math.round((new Date(perEnd(month)+'T00:00')-new Date(today+'T00:00'))/864e5)+1:0;
   const inNet=m=>sum(paid(m),t=>incPHP(t)-taxOf(t));
   const pend=S.tx.filter(t=>t.kind==='income'&&t.status==='pending'),held=S.tx.filter(t=>t.kind==='income'&&t.status==='held');
   const owedLeft=sum(S.owed,oRem),owedN=new Set(S.owed.filter(o=>oRem(o)>0).map(o=>o.name)).size;
@@ -840,25 +847,25 @@ function render(){
    $('#nextf').innerHTML=`<tr><td><b>Total</b></td><td></td><td></td><td class="num"><b>${peso(TP)}</b></td><td class="num"><b>${peso(TI)}</b></td><td class="num"><b>${peso(T)}</b>${sum(rows,r=>r.pd)?`<br><small class="note">${peso(TL)} left</small>`:''}</td><td></td></tr>`;
    $('#nextn').textContent=rows.length?`If you stop using your cards now, your next bills add up to ${peso(TL)}. ${peso(TI)} of that is installments you can’t avoid. Every new card or SPayLater purchase before the cut-off adds to it.`:''}
   /* payments due this month: bills, pay-later, installments, card bills */
-  {const isNow=month===today.slice(0,7),items=[];
+  {const isNow=month===perOf(today),items=[],P0=perStart(month),P1=perEnd(month),inP=d=>d>=P0&&d<=P1;
    const dueTxt=(due,done)=>{const dd=daysTo(due);return `Due ${esc(nice(due))}${isNow&&!done?` · <span class="${dd<0?'due-soon':dd<=3?'due-soon':''}">${dd<0?`${-dd} day${dd<-1?'s':''} late`:dd===0?'due today':`in ${dd} day${dd>1?'s':''}`}</span>`:''}`};
-   for(const b of billsFor(month)){const pays=billPays(b,month),a=num(b.amount),pd=sum(pays),k=b.rep==='months'?mdiff(b.start,month)+1:0;
-     items.push({kind:'bill',id:b.id,b,due:billDue(b,month),a,pd,rem:Math.max(0,Math.round((a-pd)*100)/100),pays,
+   for(const cm of [...new Set([P0.slice(0,7),P1.slice(0,7)])])for(const b of billsFor(cm)){if(!inP(billDue(b,cm)))continue;const pays=billPays(b,cm),a=num(b.amount),pd=sum(pays),k=b.rep==='months'?mdiff(b.start,cm)+1:0;
+     items.push({kind:'bill',id:b.id,bm:cm,b,due:billDue(b,cm),a,pd,rem:Math.max(0,Math.round((a-pd)*100)/100),pays,
        title:esc(b.name),tag:(b.type==='later'?`<span class="tag lt">${esc(b.prov||'Pay later')}</span>`:b.type==='inst'?'<span class="tag">Installment</span>':'')+(k?` <span class="tag">${k} of ${esc(num(b.months))}</span>`:''),
        sub:`${esc(b.card?paidWith(b.card.startsWith('a:')?{acct:b.card.slice(2)}:{card:b.card}):'Cash')} · ${esc(b.cat||'Other')}${k&&k===num(b.months)?' · last payment':''}`})}
-   for(const c of S.cards)for(let k=-2;k<=1;k++){const K=shiftM(month,k),due=dueD(c,K);if(!due.startsWith(month))continue;const a=stmtAmt(c,K);if(!(a>0))continue;const pays=S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id&&t.stmt===K).sort((x,y)=>x.date.localeCompare(y.date)),pd=sum(pays),open=closeD(c,K)>today;if(open&&month<=today.slice(0,7))continue;
+   for(const c of S.cards)for(let k=-2;k<=1;k++){const K=shiftM(month,k),due=dueD(c,K);if(!inP(due))continue;const a=stmtAmt(c,K);if(!(a>0))continue;const pays=S.tx.filter(t=>t.kind==='cardpay'&&t.card===c.id&&t.stmt===K).sort((x,y)=>x.date.localeCompare(y.date)),pd=sum(pays),open=closeD(c,K)>today;if(open&&month<=perOf(today))continue;
      items.push({kind:'card',c,K,due,a,pd,rem:Math.max(0,Math.round((a-pd)*100)/100),pays,title:`${esc(c.name)} ${c.kind==='later'?'bill':'credit card bill'}`,tag:`<span class="tag ${c.kind==='later'?'lt">Pay later':'cd">Card'}</span>${open?' <span class="tag">still adding up</span>':''}`,sub:`${esc(mName(K))} statement${open?`, closes ${esc(nice(closeD(c,K)))}`:''} · includes installments on this card`})}
    items.sort((x,y)=>x.due.localeCompare(y.due));
    const done=items.filter(x=>x.rem<=0.009),tot=sum(items,x=>x.a),pdT=sum(items,x=>Math.min(x.a,x.pd)),lfT=sum(items,x=>x.rem);
    const fo2=`<option value="joint">From joint pot</option><option value="a">Paid by ${esc(S.cfg.a)}</option><option value="b">Paid by ${esc(S.cfg.b)}</option>`,ao2=S.accts.length?`<select aria-label="From which account"><option value="">Account (optional)</option>${S.accts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select>`:'';
-   $('#billh').textContent=`Payments for ${mName(month)}`;
+   $('#billh').textContent=`Payments for ${perName(month)}`;
    const grp={};for(const x of items)if(x.rem>0){const g=x.kind==='card'?'Credit cards':x.b.type==='later'?(x.b.prov||'Pay later'):x.b.type==='inst'?'Installments':'Payments';grp[g]=(grp[g]||0)+x.rem}
    $('#billsum').innerHTML=items.length?`<b>${done.length} of ${items.length} paid</b> · ${peso(pdT)} paid · <b>${peso(lfT)}</b> still to pay${Object.keys(grp).length>1?`<br><small>${Object.entries(grp).map(([g,v])=>`${esc(g)} ${peso(v)}`).join(' · ')}</small>`:''}`:'';
    if(isNow&&lfT>0)$('#leftsub').textContent+=` · ${peso(lfT)} in payments still due this month`;
    $('#billl').innerHTML=items.length?items.map(x=>{const full=x.rem<=0.009,part=!full&&x.pd>0,pct=Math.min(100,x.pd/x.a*100);
      const plist=x.pays.length?`<ul class="pplist">${x.pays.map(t=>`<li><span>Paid ${esc(nice(t.date))}${x.kind==='card'?` · ${t.acct?esc((acct(t.acct)||{name:'?'}).name):t.from==='joint'?'joint pot':esc(who(t.from))}`:` · ${esc(paidWith(t))}`}</span><span>${peso(t.amount)} <button class="link" ${x.kind==='card'?`data-del="tx:${esc(t.id)}"`:`data-bundo="${esc(t.id)}"`}>Undo</button></span></li>`).join('')}</ul>`:'';
      const acts=x.kind==='bill'?`<button class="link" data-bedit="${esc(x.id)}">Edit</button><button class="link" data-del="bills:${esc(x.id)}">Delete</button>`:`<a class="link" href="#cards">Open card</a>`;
-     const payBox=full?'':`<div class="bpay"><input type="number" min="0.01" step="0.01" placeholder="${x.rem}" data-max="${x.rem}" aria-label="Amount to pay"><input type="date" value="${isNow?today:x.due}" aria-label="Payment date">${x.kind==='card'?`<select aria-label="Paid from">${fo2.replace(`value="${x.c.who}"`,`value="${x.c.who}" selected`)}</select>${ao2}<button class="primary" data-pay="${esc(x.c.id)}|${x.K}"${readOnly?' disabled':''}>Pay</button>`:`<button class="primary" data-bpay="${esc(x.id)}"${readOnly?' disabled':''}>Pay</button>`}<button class="link" data-payall="1">All ${peso(x.rem)}</button></div>`;
+     const payBox=full?'':`<div class="bpay"><input type="number" min="0.01" step="0.01" placeholder="${x.rem}" data-max="${x.rem}" aria-label="Amount to pay"><input type="date" value="${isNow?today:x.due}" aria-label="Payment date">${x.kind==='card'?`<select aria-label="Paid from">${fo2.replace(`value="${x.c.who}"`,`value="${x.c.who}" selected`)}</select>${ao2}<button class="primary" data-pay="${esc(x.c.id)}|${x.K}"${readOnly?' disabled':''}>Pay</button>`:`<button class="primary" data-bpay="${esc(x.id)}" data-bm="${esc(x.bm||month)}"${readOnly?' disabled':''}>Pay</button>`}<button class="link" data-payall="1">All ${peso(x.rem)}</button></div>`;
      return `<div class="bill${full?' paid':part?' part':''}"><span class="bchk" aria-hidden="true">${full?'✓':part?'½':''}</span><span class="bn"><span class="btl">${full?`<s><b>${x.title}</b></s>`:`<b>${x.title}</b>`} ${x.tag}</span><small class="note">${dueTxt(x.due,full)} · ${x.sub}</small>${part?`<span class="ppbar"><i style="width:${pct}%"></i></span>`:''}${plist}</span><span class="bamt">${full?`<s class="v">${peso(x.a)}</s><span class="tag pd">Paid</span>`:`<span class="v"><b>${peso(x.rem)}</b> ${part?`left of ${peso(x.a)}`:'to pay'}</span>${part?'<span class="tag pp">Partly paid</span>':'<span class="tag">Unpaid</span>'}`}</span>${payBox}<span class="bacts">${acts}</span></div>`}).join('')
      :`<p class="empty" style="margin:0">Nothing to pay in ${esc(mName(month))} yet. Add rent, bills, allowances, SPayLater, installments and other things you pay, and your credit card bills show up here by themselves. Paid items get crossed out.</p>`}
   /* expenses */
@@ -948,7 +955,7 @@ function drawChart(){const s=$('#chart'),W=s.clientWidth,H=s.clientHeight;if(W<1
 /* amounts with commas: money boxes are text boxes that format as you type */
 const VD=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
 const fmtIn=v=>{let t=String(v??'').replace(/[^0-9.\-]/g,'');if(t==='')return'';const neg=t[0]==='-';t=t.replace(/-/g,'');const k=t.indexOf('.');let i=k<0?t:t.slice(0,k),f=k<0?null:t.slice(k+1).replace(/\./g,'').slice(0,2);i=i.replace(/^0+(?=\d)/,'');if(i===''&&f!==null)i='0';return (neg?'-':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(f!==null?'.'+f:'')};
-const NOTMONEY=['due','cut','months','tax','fee','day','paid','sn','sw','ss'];
+const NOTMONEY=['due','cut','months','tax','fee','day','paid','sn','sw','ss','start'];
 function moneyfy(root=document){for(const el of root.querySelectorAll('input[type=number]')){if(NOTMONEY.includes(el.name)||el.dataset.fee!==undefined||el.dataset.rate!==undefined)continue;
   el.type='text';el.inputMode='decimal';el.autocomplete='off';el.classList.add('money');el.pattern='-?[0-9,]*\\.?[0-9]{0,2}';el.removeAttribute('step');el.removeAttribute('min');
   if(el.placeholder&&/^[\d.]+$/.test(el.placeholder))el.placeholder=fmtIn(el.placeholder);
@@ -1003,11 +1010,11 @@ new ResizeObserver(drawEarn).observe($('#echart'));
 /* setup form */
 function catRow(c){return `<tr><td><input name="cn" value="${esc(c.n)}" data-orig="${esc(c.n)}" maxlength="40" aria-label="Category name"></td><td><input name="cp" value="${esc(c.p||'')}" maxlength="30" list="cglist" aria-label="Group" placeholder="e.g. Groceries"></td><td><select name="cg" aria-label="Need or want"><option value="need"${c.g!=='want'?' selected':''}>Need</option><option value="want"${c.g==='want'?' selected':''}>Want</option></select></td><td><input name="cb" type="number" min="0" step="1" value="${esc(num(c.b))}" aria-label="Budget" style="text-align:right"></td><td class="num"><button type="button" class="link" data-rmcat>Remove</button></td></tr>`}
 function fillSetupMode(){const f=$('#fs');f.mode.value=S.cfg.mode==='fixed'?'fixed':'income'}
-function fillSetup(){ghInfo();const f=$('#fs');if(f.contains(document.activeElement))return;fillSetupMode();f.a.value=S.cfg.a;f.b.value=S.cfg.b;f.tax.value=num(S.cfg.tax);f.pot.value=num(S.cfg.pot);const sp=S.cfg.split||[50,30,20];f.sn.value=sp[0];f.sw.value=sp[1];f.ss.value=sp[2];$('#cglist').innerHTML=[...new Set(S.cfg.cats.map(x=>x.p).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');$('#sc').innerHTML=S.cfg.cats.map(catRow).join('');$('#srates').innerHTML=CURS.filter(c=>c!=='PHP').map(c=>`<label style="flex:1 1 100px">₱ per 1 ${c}<input type="number" min="0" step="0.01" data-rate="${c}" value="${esc(num(S.cfg.rates[c]))}"></label>`).join('');$('#sfees').innerHTML=Object.keys(S.cfg.fees).map(k=>`<label style="flex:1 1 120px">${esc(k)} %<input type="number" min="0" max="100" step="0.1" data-fee="${esc(k)}" value="${esc(num(S.cfg.fees[k]))}"></label>`).join('')}
+function fillSetup(){ghInfo();const f=$('#fs');if(f.contains(document.activeElement))return;fillSetupMode();f.a.value=S.cfg.a;f.b.value=S.cfg.b;f.tax.value=num(S.cfg.tax);f.pot.value=num(S.cfg.pot);f.start.value=sday();const sp=S.cfg.split||[50,30,20];f.sn.value=sp[0];f.sw.value=sp[1];f.ss.value=sp[2];$('#cglist').innerHTML=[...new Set(S.cfg.cats.map(x=>x.p).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');$('#sc').innerHTML=S.cfg.cats.map(catRow).join('');$('#srates').innerHTML=CURS.filter(c=>c!=='PHP').map(c=>`<label style="flex:1 1 100px">₱ per 1 ${c}<input type="number" min="0" step="0.01" data-rate="${c}" value="${esc(num(S.cfg.rates[c]))}"></label>`).join('');$('#sfees').innerHTML=Object.keys(S.cfg.fees).map(k=>`<label style="flex:1 1 120px">${esc(k)} %<input type="number" min="0" max="100" step="0.1" data-fee="${esc(k)}" value="${esc(num(S.cfg.fees[k]))}"></label>`).join('')}
 $('#addcat').onclick=()=>{$('#sc').insertAdjacentHTML('beforeend',catRow({n:'',b:0}));$('#sc tr:last-child input').focus()};
 $('#fs').onsubmit=async e=>{e.preventDefault();const f=e.target;
   const cats=[...$('#sc').rows].map(r=>({n:r.querySelector('[name=cn]').value.trim(),p:r.querySelector('[name=cp]').value.trim(),g:r.querySelector('[name=cg]').value,b:num(r.querySelector('[name=cb]').value)})).filter(c=>c.n);
-  const c={mode:f.mode.value==='fixed'?'fixed':'income',a:f.a.value.trim()||'Partner A',b:f.b.value.trim()||'Partner B',tax:num(f.tax.value),pot:num(f.pot.value),cats:cats.length?cats:DEF.cats,rates:Object.fromEntries($$('[data-rate]').map(i=>[i.dataset.rate,num(i.value)])),fees:Object.fromEntries($$('[data-fee]').map(i=>[i.dataset.fee,num(i.value)])),split:[num(f.sn.value),num(f.sw.value),num(f.ss.value)]};
+  const c={mode:f.mode.value==='fixed'?'fixed':'income',a:f.a.value.trim()||'Partner A',b:f.b.value.trim()||'Partner B',tax:num(f.tax.value),pot:num(f.pot.value),cats:cats.length?cats:DEF.cats,rates:Object.fromEntries($$('[data-rate]').map(i=>[i.dataset.rate,num(i.value)])),fees:Object.fromEntries($$('[data-fee]').map(i=>[i.dataset.fee,num(i.value)])),split:[num(f.sn.value),num(f.sw.value),num(f.ss.value)],start:Math.min(28,Math.max(1,Math.round(num(f.start.value)||1)))};
   const ren=[...$('#sc').rows].map(r=>r.querySelector('[name=cn]')).map(i=>[i.dataset.orig||'',i.value.trim()]).filter(([o,n])=>o&&n&&o!==n&&!cats.some(x=>x.n===o));
   if(await putCfg(c)){let moved=0;for(const[o,n]of ren){for(const t of S.tx.filter(t=>t.cat===o))if(await put('tx',{...t,cat:n}))moved++;for(const b of S.bills.filter(b=>b.cat===o))await put('bills',{...b,cat:n});for(const i of S.inst.filter(i=>i.cat===o))await put('inst',{...i,cat:n})}
     if(moved)toast(`Moved ${moved} past expense${moved>1?'s':''} to the renamed categor${ren.length>1?'ies':'y'}.`);S.cfg=c;$('#ssaved').textContent='Saved.';setTimeout(()=>$('#ssaved').textContent='',3000);render()}};
@@ -1023,7 +1030,7 @@ function updEst(){const nc=!!fi.src.value,cur=nc?'PHP':fi.cur.value,a=num(fi.amo
 fi.plat.onchange=()=>{fi.fee.value=num(S.cfg.fees[fi.plat.value]);updEst()};
 fi.addEventListener('input',updEst);fi.addEventListener('change',updEst);
 function resetForm(f,label){f.reset();if(f===fi){fi.fee.value=num(S.cfg.fees[fi.plat.value]);setTimeout(updEst)}f.date&&(f.date.value=defDate());const c=f.querySelector('.cancel');if(c)c.hidden=true;f.querySelector('.primary').textContent=label;edit=null;f.querySelector('h2').textContent=f.id==='fx'?'Add an expense':'Log income'}
-const defDate=()=>month===today.slice(0,7)?today:month+'-01';
+const defDate=()=>month===perOf(today)?today:perStart(month);
 $('#fx').onsubmit=async e=>{e.preventDefault();const f=e.target,id=edit&&edit.f==='fx'?edit.id:uid(),ox=edit&&edit.f==='fx'&&S.tx.find(x=>x.id===id);
   if(await put('tx',{...(ox&&ox.bill?{bill:ox.bill,bm:ox.bm}:{}),id,kind:'expense',amount:amt(f.amount.value),cat:f.cat.value,who:f.who.value,card:f.card.value.startsWith('a:')?'':f.card.value,acct:f.card.value.startsWith('a:')?f.card.value.slice(2):'',date:f.date.value,note:f.note.value.trim()})){const was=!!edit;resetForm(f,'Add expense');toast(was?'Expense updated.':'Expense added.');f.amount.focus()}};
 $('#fi').onsubmit=async e=>{e.preventDefault();const f=e.target,id=edit&&edit.f==='fi'?edit.id:uid();
@@ -1267,7 +1274,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#addmenu,#addb
   if(d.bedit){const x=S.bills.find(y=>y.id===d.bedit);if(!x)return;resetFb();edit={f:'fb',id:x.id};fb.type.value=x.type||'bill';for(const k of['name','prov','amount','day','rep','cat','who','card','months','start'])if(x[k]!=null&&x[k]!=='')fb[k].value=x[k];if(x.rep==='months')fb.total.value=amt(num(x.amount)*num(x.months));updFb();fb.querySelector('.primary').textContent='Save';fb.querySelector('.cancel').hidden=false;$('#fbh').textContent='Edit';setTimeout(()=>openSheet(fb),0);return}
   if(d.bpay){const x=S.bills.find(y=>y.id===d.bpay);if(!x)return;const row=b.closest('.bill'),inp=row.querySelector('[data-max]'),mx=num(inp.dataset.max),v0=amt(inp.value),v=Math.min(v0,mx),dt=row.querySelector('input[type=date]').value||today;if(!(v>0)){inp.focus();return toast('Type how much you’re paying now, or tap All.')}
     const cd=x.card||'';
-    if(await put('tx',{id:uid(),kind:'expense',amount:v,cat:x.cat||'Other',who:x.who||'joint',card:cd.startsWith('a:')?'':cd,acct:cd.startsWith('a:')?cd.slice(2):'',date:dt,note:x.name,bill:x.id,bm:month})){const l=amt(mx-v);toast(l>0?`Paid ${peso(v)} for ${x.name}. ${peso(l)} left.`:`${x.name} is fully paid.`)}return}
+    if(await put('tx',{id:uid(),kind:'expense',amount:v,cat:x.cat||'Other',who:x.who||'joint',card:cd.startsWith('a:')?'':cd,acct:cd.startsWith('a:')?cd.slice(2):'',date:dt,note:x.name,bill:x.id,bm:d.bm||month})){const l=amt(mx-v);toast(l>0?`Paid ${peso(v)} for ${x.name}. ${peso(l)} left.`:`${x.name} is fully paid.`)}return}
   if(d.bundo){const t=S.tx.find(y=>y.id===d.bundo);if(!t)return;if(await del('tx',t.id))toast(`Payment of ${peso(t.amount)} removed.`,async()=>{await put('tx',t)});return}
   if(d.wedit){const w=S.wish.find(x=>x.id===d.wedit);if(!w)return;edit={f:'fw',id:w.id};for(const k of['name','price','who','pri','due','link','acct','saved'])fw[k].value=w[k]??'';fw.querySelector('.primary').textContent='Save';fw.querySelector('.cancel').hidden=false;$('#fwh').textContent='Edit wishlist item';openSheet(fw);return}
   if(d.wdep||d.wwd){const id=d.wdep||d.wwd,w=S.wish.find(x=>x.id===id),i=$(`[data-wamt="${CSS.escape(id)}"]`),v=amt(i.value);if(!w||!v)return i.focus();await put('wish',{...w,saved:Math.max(0,amt(num(w.saved)+(d.wdep?v:-v)))});return}
@@ -1316,7 +1323,7 @@ $('#xcsv').onclick=async()=>{const rows=exps(month).map(t=>[t.date,t.note||'',t.
   try{await navigator.clipboard.writeText(['Date,Note,Category,Whose,Paid with,Amount',...rows].join('\n'));toast('Copied. Paste into Sheets or Excel.')}catch(e){toast('Copy was blocked by the browser.')}};
 
 /* month + routing */
-function setMonth(k){month=shiftM(month,k);for(const f of $$('#fx,#fi,#fp,#fo,#fm,#fq'))if(!edit)f.date.value=defDate();render()}
+function setMonth(k){monthMoved=true;month=shiftM(month,k);for(const f of $$('#fx,#fi,#fp,#fo,#fm,#fq'))if(!edit)f.date.value=defDate();render()}
 $('#prev').onclick=()=>setMonth(-1);$('#next').onclick=()=>setMonth(1);
 const views=['overview','expenses','cards','money','income','owed','pot','goals','wish','setup'];
 function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
