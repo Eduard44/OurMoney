@@ -806,12 +806,13 @@ function render(){
    const byG=ts=>{const o={};for(const t of ts){const k=t.inst?'Installments':(gOf[t.cat]||t.cat||'No category');o[k]=(o[k]||0)+num(t.amount)}return Object.entries(o).sort((a,b)=>b[1]-a[1])};
    const row=(l,v,sm)=>`<div class="crow"><span>${l}${sm?`<small>${sm}</small>`:''}</span><span>${v}</span></div>`;
    const nm=shiftM(month,1),b1=billsDue(month),b2=billsDue(nm),cash=byG(exps(month).filter(t=>!t.card));
-   const t1=sum(b1,x=>x.a)+sum(cash,x=>x[1]),t2=sum(b2,x=>x.a);
+   const due1=b1.filter(x=>x.a-x.pd>0.009),pdb=b1.filter(x=>x.pd>0),tDue=sum(due1,x=>x.a-x.pd),tPd=sum(pdb,x=>x.pd)+sum(cash,x=>x[1]),t2=sum(b2,x=>x.a);
    const brk=x=>{if(x.c.adj&&x.c.adj[x.K]!=null)return 'Bank statement total';const ts=S.tx.filter(t=>t.kind==='expense'&&t.card===x.c.id&&t.date&&stmtOf(x.c,t.date)===x.K).concat(instRows(x.K).filter(t=>t.card===x.c.id));return byG(ts).map(([k,v])=>`${esc(k)} ${peso(v)}`).join(' · ')};
    $('#cashout').innerHTML=`<div class="cbox"><h4>To pay this month</h4><p class="per">${esc(perName(month))}</p>
-     <div class="chd">Card &amp; SPayLater bills</div>${b1.map(x=>row(`${esc(x.c.name)}`,peso(x.a),`due ${esc(nice(x.due))}${x.pd>=x.a-0.009?' · paid ✓':x.pd?` · ${peso(x.pd)} paid`:''}${x.open?' · still adding up':''}`)).join('')||'<div class="none">No card bills due.</div>'}
-     <div class="chd">Paid without a card</div>${cash.map(([k,v])=>row(esc(k),peso(v))).join('')||'<div class="none">Nothing yet.</div>'}
-     <div class="ttl"><span>Total</span><b>${peso(t1)}</b></div></div>
+     <div class="chd">Still to pay</div>${due1.map(x=>row(`${esc(x.c.name)}`,peso(x.a-x.pd),`due ${esc(nice(x.due))}${x.pd?` · ${peso(x.pd)} of ${peso(x.a)} paid`:''}${x.open?' · still adding up':''}`)).join('')||'<div class="none">Nothing left to pay. 🎉</div>'}
+     <div class="ttl"><span>Still to pay</span><b>${peso(tDue)}</b></div>
+     <div class="chd" style="margin-top:14px">Already paid</div>${pdb.map(x=>row(`${esc(x.c.name)} bill`,peso(x.pd),x.pd>=x.a-0.009?'paid in full ✓':`part of ${peso(x.a)}`)).join('')}${cash.map(([k,v])=>row(esc(k),peso(v),'paid without a card')).join('')||(pdb.length?'':'<div class="none">Nothing yet.</div>')}
+     <div class="ttl" style="font-weight:700"><span>Already paid</span><b style="font-size:17px">${peso(tPd)}</b></div></div>
    <div class="cbox nx"><h4>To pay next month</h4><p class="per">${esc(perName(nm))}</p>
      <div class="chd">Card &amp; SPayLater bills</div>${b2.map(x=>row(`${esc(x.c.name)} <span style="color:var(--mut);font-size:12px">· due ${esc(nice(x.due))}${x.open?' · still adding up':''}</span>`,peso(x.a),brk(x))).join('')||'<div class="none">Nothing charged yet.</div>'}
      <div class="ttl"><span>Total so far</span><b>${peso(t2)}</b></div>
