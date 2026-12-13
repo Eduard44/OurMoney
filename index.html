@@ -781,7 +781,7 @@ function render(){
     const sh=subs.filter(x=>!inc||x.b||x.s).map(x=>bar(x.n,x.s,x.b,col)).join('')+(mixed?bar(g.k+' (not split)',mixed,0,col):'');
     return [`<div class="cgrp">${bar(g.k,gs,gb,col,'grp').replace(`<span>${esc(g.k)}</span>`,`<span>${esc(g.k)}${t?`<span class="tag ${t}">${t==='want'?'Want':'Need'}</span>`:''}</span>`)}${sh?`<div class="sub">${sh}</div>`:''}</div>`]});
   const known=new Set([...S.cfg.cats.map(c=>c.n),...S.cfg.cats.map(c=>c.p).filter(Boolean)]);
-  for(const n of new Set(list.map(t=>t.cat).filter(n=>!known.has(n))))parts.push(bar(n,sOf(n),0,PAL[ci++%PAL.length]));
+  for(const n of new Set(list.map(t=>t.cat).filter(n=>!known.has(n))))parts.push(bar(n||'No category (edit it to pick one)',sOf(n),0,PAL[ci++%PAL.length]));
   $('#catbars').innerHTML=parts.join('')||'<p class="note">No spending logged this month yet.</p>';
   {const sp=S.cfg.split||[50,30,20],nd=sum(list.filter(t=>catType(t.cat)==='need')),wt=sum(list.filter(t=>catType(t.cat)==='want')),ot=used-nd-wt,pm0=paid(month),inm=sum(pm0.filter(t=>!t.src),t=>incPHP(t)-taxOf(t)),fsv=sum(pm0.filter(t=>t.src==='savings'),incPHP),oin=sum(pm0.filter(t=>t.src&&t.src!=='savings'),incPHP),sv=inm-used,plan=sum(S.cfg.cats,x=>num(x.b));
    const pl=g=>sum(S.cfg.cats.filter(x=>(x.g==='want'?'want':'need')===g),x=>num(x.b)),pct=v=>inm>0?(v>inm?'more than all':Math.round(v/inm*100)+'%'):'';
@@ -1009,7 +1009,7 @@ $('#fs').onsubmit=async e=>{e.preventDefault();const f=e.target;
   const cats=[...$('#sc').rows].map(r=>({n:r.querySelector('[name=cn]').value.trim(),p:r.querySelector('[name=cp]').value.trim(),g:r.querySelector('[name=cg]').value,b:num(r.querySelector('[name=cb]').value)})).filter(c=>c.n);
   const c={mode:f.mode.value==='fixed'?'fixed':'income',a:f.a.value.trim()||'Partner A',b:f.b.value.trim()||'Partner B',tax:num(f.tax.value),pot:num(f.pot.value),cats:cats.length?cats:DEF.cats,rates:Object.fromEntries($$('[data-rate]').map(i=>[i.dataset.rate,num(i.value)])),fees:Object.fromEntries($$('[data-fee]').map(i=>[i.dataset.fee,num(i.value)])),split:[num(f.sn.value),num(f.sw.value),num(f.ss.value)]};
   const ren=[...$('#sc').rows].map(r=>r.querySelector('[name=cn]')).map(i=>[i.dataset.orig||'',i.value.trim()]).filter(([o,n])=>o&&n&&o!==n&&!cats.some(x=>x.n===o));
-  if(await putCfg(c)){let moved=0;for(const[o,n]of ren){for(const t of S.tx.filter(t=>t.cat===o))if(await put('tx',{...t,cat:n}))moved++;for(const b of S.bills.filter(b=>b.cat===o))await put('bills',{...b,cat:n})}
+  if(await putCfg(c)){let moved=0;for(const[o,n]of ren){for(const t of S.tx.filter(t=>t.cat===o))if(await put('tx',{...t,cat:n}))moved++;for(const b of S.bills.filter(b=>b.cat===o))await put('bills',{...b,cat:n});for(const i of S.inst.filter(i=>i.cat===o))await put('inst',{...i,cat:n})}
     if(moved)toast(`Moved ${moved} past expense${moved>1?'s':''} to the renamed categor${ren.length>1?'ies':'y'}.`);S.cfg=c;$('#ssaved').textContent='Saved.';setTimeout(()=>$('#ssaved').textContent='',3000);render()}};
 
 /* forms */
